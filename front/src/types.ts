@@ -45,6 +45,10 @@ export type FSEntradaDiario = {
   updatedAt?: string;
 };
 
+// Seguimiento diario (sueño y ánimo). Doc con id = fecha (YYYY-MM-DD) en usuarios/{uid}/seguimiento. Ver ADR-0008.
+export type AnimoNivel = 1 | 2 | 3 | 4 | 5;
+export type FSSeguimientoDia = { id: string; sueno?: number; animo?: AnimoNivel };
+
 // ─── Segundo Cerebro: personas y grupos ──────────────────────────────────────
 
 export type PendienteDireccion = 'le_debo' | 'me_debe';
