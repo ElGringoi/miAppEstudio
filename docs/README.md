@@ -23,7 +23,7 @@
 | [05-seguridad](05-seguridad/) | [modelo de amenazas](05-seguridad/modelo-amenazas.md) · [reglas de Firestore](05-seguridad/firestore-rules.md) · [privacidad](05-seguridad/privacidad.md) |
 | [06-calidad](06-calidad/) | [criterios objetivos](06-calidad/criterios-objetivos.md) · [estrategia de pruebas](06-calidad/estrategia-pruebas.md) · [criterios de aceptación](06-calidad/criterios-aceptacion.md) · [rendimiento y confiabilidad](06-calidad/rendimiento-confiabilidad.md) |
 | [07-operaciones](07-operaciones/) | [entornos y deploy](07-operaciones/entornos-y-deploy.md) · [Segundo Cerebro](07-operaciones/segundo-cerebro.md) · [runbook](07-operaciones/runbook.md) |
-| [08-decisiones](08-decisiones/) | [índice de ADRs](08-decisiones/README.md) · [plantilla](08-decisiones/plantilla.md) · ADR-0001 … ADR-0007 |
+| [08-decisiones](08-decisiones/) | [índice de ADRs](08-decisiones/README.md) · [plantilla](08-decisiones/plantilla.md) · ADR-0001 … ADR-0008 |
 | raíz | [CONTRATO-AGENTES.md](CONTRATO-AGENTES.md) · [INBOX_AGENTE.md](INBOX_AGENTE.md) (contrato del agente Gmail, ya existía) |
 
 ## Pedido → archivo
