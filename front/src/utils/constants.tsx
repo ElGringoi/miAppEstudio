@@ -80,19 +80,15 @@ export const RANK_META: Record<string, { color: string; label: string; next: num
 export const AREA_META = [
   { id: 'all'       as const, label: 'Todas',     icon: '📋', color: 'bg-slate-500'   },
   { id: 'projects'  as const, label: 'Ideas',     icon: '💡', color: 'bg-blue-500'    },
-  { id: 'areas'     as const, label: 'Areas',     icon: '🗂️', color: 'bg-purple-500'  },
-  { id: 'resources' as const, label: 'Resources', icon: '📚', color: 'bg-emerald-500' },
-  { id: 'archive'   as const, label: 'Archive',   icon: '📦', color: 'bg-slate-400'   },
+  { id: 'areas'     as const, label: 'Áreas',     icon: '🗂️', color: 'bg-purple-500'  },
+  { id: 'resources' as const, label: 'Recursos',  icon: '📚', color: 'bg-emerald-500' },
+  { id: 'archive'   as const, label: 'Archivo',   icon: '📦', color: 'bg-slate-400'   },
 ];
 
 export const CEREBRO_SECCIONES = [
-  { id: 'hoy'      as const, label: 'Hoy',      icon: '☀️' },
-  { id: 'inbox'    as const, label: 'Inbox',    icon: '📥' },
-  { id: 'notas'    as const, label: 'Notas',    icon: '📝' },
-  { id: 'ideas'    as const, label: 'Ideas',    icon: '💡' },
-  { id: 'personas' as const, label: 'Personas', icon: '👤' },
-  { id: 'grupos'   as const, label: 'Grupos',   icon: '👥' },
-  { id: 'chat'     as const, label: 'Chat',     icon: '💬' },
+  { id: 'hoy'      as const, label: 'Hoy' },
+  { id: 'notas'    as const, label: 'Notas' },
+  { id: 'personas' as const, label: 'Personas' },
 ];
 
 // Sugerencias para el campo `relacion` de una persona. Es texto libre: estas

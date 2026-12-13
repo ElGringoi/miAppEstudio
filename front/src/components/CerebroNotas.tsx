@@ -15,7 +15,6 @@ const areaLabel = (area?: EntradaArea) => areaMeta(area)?.label ?? '';
 const areaIcon  = (area?: EntradaArea) => areaMeta(area)?.icon  ?? '';
 
 interface CerebroNotasProps {
-  modo:     'notas' | 'ideas';
   header:   React.ReactNode;
   entradas: FSEntradaDiario[];
   personas: FSPersona[];
@@ -25,8 +24,7 @@ interface CerebroNotasProps {
   onRenombrarTag: (viejo: string, nuevo: string | null) => Promise<void>;
 }
 
-export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave, onDelete, onRenombrarTag }: CerebroNotasProps) {
-  const esIdeas = modo === 'ideas';
+export function CerebroNotas({ header, entradas, personas, grupos, onSave, onDelete, onRenombrarTag }: CerebroNotasProps) {
   const [gestorTags, setGestorTags] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,18 +41,12 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
-  // En Ideas la sección ya es el filtro: solo las notas de 'projects'.
-  const base = useMemo(
-    () => esIdeas ? entradas.filter(e => e.area === 'projects') : entradas,
-    [entradas, esIdeas]
-  );
-
   const sorted = useMemo(() =>
-    [...base].sort((a, b) => {
+    [...entradas].sort((a, b) => {
       const ta = a.updatedAt ?? a.fecha;
       const tb = b.updatedAt ?? b.fecha;
       return tb > ta ? 1 : tb < ta ? -1 : 0;
-    }), [base]);
+    }), [entradas]);
 
   const filtered = useMemo(() => {
     let list = sorted;
@@ -73,9 +65,9 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
 
   const allTags = useMemo(() => {
     const s = new Set<string>();
-    base.forEach(e => e.tags?.forEach(t => s.add(t)));
+    entradas.forEach(e => e.tags?.forEach(t => s.add(t)));
     return Array.from(s).sort();
-  }, [base]);
+  }, [entradas]);
 
   const selectedNote = useMemo(
     () => entradas.find(e => e.id === selectedId) ?? null,
@@ -99,7 +91,7 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
   function openNewNote() {
     setSelectedId(null);
     // En Ideas la nota nueva nace en 'projects', si no desaparecería al guardar.
-    setForm({ titulo: '', contenido: '', tags: '', area: esIdeas ? 'projects' : '', links: [] });
+    setForm({ titulo: '', contenido: '', tags: '', area: areaFilter ?? '', links: [] });
     setIsEditing(true);
     setShowRight(true);
   }
@@ -166,19 +158,29 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
       <CerebroSearch
         value={search}
         onChange={setSearch}
-        placeholder={esIdeas ? 'Buscar ideas...' : 'Buscar notas...'}
+        placeholder="Buscar notas..."
       />
 
-      {/* Filtros activos. El de área se activa clickeando el badge de una nota. */}
-      {(areaFilter || tagFilter) && (
+      {/* Filtro por área: reemplaza a la vieja pestaña Ideas (área 'projects'). */}
+      <div role="group" aria-label="Filtrar por área" className="flex gap-1 px-3 py-2 overflow-x-auto border-b border-slate-100 dark:border-slate-800">
+        {AREA_META.map(a => {
+          const activo = a.id === 'all' ? areaFilter === null : areaFilter === a.id;
+          return (
+            <button key={a.id}
+              aria-pressed={activo}
+              onClick={() => setAreaFilter(a.id === 'all' ? null : a.id)}
+              className={cn(
+                'shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all',
+                activo ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-high'
+              )}
+            >{a.label}</button>
+          );
+        })}
+      </div>
+
+      {/* Filtro de tag activo. */}
+      {tagFilter && (
         <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800">
-          {areaFilter && (
-            <button onClick={() => setAreaFilter(null)}
-              className={cn('flex items-center gap-1 px-2 py-0.5 rounded text-white text-xs font-bold', areaColor(areaFilter))}
-            >
-              {areaIcon(areaFilter)} {areaLabel(areaFilter)} <X className="w-3 h-3" />
-            </button>
-          )}
           {tagFilter && (
             <button onClick={() => setTagFilter(null)}
               className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-600 text-white text-xs font-medium"
@@ -215,8 +217,8 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <p className="text-center text-slate-400 text-sm mt-10 px-4">
-            {base.length === 0
-              ? (esIdeas ? 'Aún no hay ideas.' : 'Aún no hay notas.')
+            {entradas.length === 0
+              ? 'Aún no hay notas.'
               : 'Sin resultados.'}
           </p>
         ) : filtered.map(note => (
@@ -237,7 +239,7 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
             </button>
             <div className="flex items-center justify-between gap-2 pl-4 pr-2 pb-2 pt-1 min-h-[34px]">
               <div>
-              {note.area && !esIdeas && (
+              {note.area && (
                 <button
                   onClick={() => setAreaFilter(note.area!)}
                   title={`Filtrar por ${areaLabel(note.area)}`}
@@ -258,7 +260,7 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
 
       <NuevoButton
         onClick={openNewNote}
-        label={esIdeas ? 'Nueva idea' : 'Nueva nota'}
+        label="Nueva nota"
         icon={<Plus className="w-4 h-4" />}
       />
     </>
@@ -270,16 +272,14 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
     <>
       {!selectedNote && !isEditing && (
         <CerebroVacio
-          icono={esIdeas ? '💡' : '📝'}
-          titulo={esIdeas ? 'Ideas y proyectos' : 'Tus notas'}
-          texto={esIdeas
-            ? 'Todo lo que querés arrancar, en un solo lugar. Soporta Markdown, tags y links entre notas.'
-            : 'Capturá ideas, notas de estudio y recursos con soporte Markdown, tags y links entre notas.'}
+          icono="📝"
+          titulo="Tus notas"
+          texto="Capturá ideas, notas de estudio y recursos con soporte Markdown, tags y links entre notas."
           cta={
             <button onClick={openNewNote}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors"
             >
-              <Plus className="w-4 h-4" /> {esIdeas ? 'Crear primera idea' : 'Crear primera nota'}
+              <Plus className="w-4 h-4" /> Crear primera nota
             </button>
           }
         />
@@ -374,7 +374,7 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
         <div className="flex flex-col h-full">
           <PanelActions
             onBack={() => setShowRight(false)}
-            title={selectedNote ? 'Editar nota' : (esIdeas ? 'Nueva idea' : 'Nueva nota')}
+            title={selectedNote ? 'Editar nota' : 'Nueva nota'}
           >
             <button onClick={cancelEdit}
               className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -405,11 +405,6 @@ export function CerebroNotas({ modo, header, entradas, personas, grupos, onSave,
                   >{a.icon} {a.label}</button>
                 ))}
               </div>
-              {esIdeas && form.area !== 'projects' && (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5">
-                  Si le sacás el área Ideas, la nota deja de aparecer en esta sección.
-                </p>
-              )}
             </div>
 
             <div>
