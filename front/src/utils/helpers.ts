@@ -1,6 +1,6 @@
 import type { FSStatsDoc, FSMision, FSHabito, FSRoca, Stat, MissionNode, FSStatKey } from '../types';
 import type { HabitRecurrence } from '../types';
-import { FS_KEYS, STAT_META } from './constants';
+import { FS_KEYS, MONEDA_META, STAT_META } from './constants';
 import { hoyLocal, sumarDias, diaSemanaIso, lunesDe } from './fecha';
 
 // Cada nivel requiere 100 XP más que el anterior: L1→L2=100, L2→L3=200...
@@ -346,6 +346,12 @@ export function proximaOcurrencia(fecha: string, anual: boolean, hoy: string = h
   let iso = `${año}-${mes}-${dia}`;
   if (diasHasta(iso, hoy) < 0) { año += 1; iso = `${año}-${mes}-${dia}`; }
   return { iso, dias: diasHasta(iso, hoy) };
+}
+
+/** Monto con el símbolo de su moneda: "US$ 20", "$ 15.000". */
+export function fmtMonto(monto: number, moneda?: string): string {
+  const sym = MONEDA_META[moneda ?? 'ARS']?.symbol ?? '$';
+  return `${sym} ${monto.toLocaleString('es-AR')}`;
 }
 
 /**

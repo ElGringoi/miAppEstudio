@@ -86,6 +86,7 @@ export const AREA_META = [
 ];
 
 export const CEREBRO_SECCIONES = [
+  { id: 'hoy'      as const, label: 'Hoy',      icon: '☀️' },
   { id: 'inbox'    as const, label: 'Inbox',    icon: '📥' },
   { id: 'notas'    as const, label: 'Notas',    icon: '📝' },
   { id: 'ideas'    as const, label: 'Ideas',    icon: '💡' },

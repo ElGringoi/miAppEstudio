@@ -7,6 +7,7 @@ import { CerebroPersonas } from './CerebroPersonas';
 import { CerebroGrupos } from './CerebroGrupos';
 import { CerebroChat } from './CerebroChat';
 import { CerebroInbox } from './CerebroInbox';
+import { CerebroHoy } from './CerebroHoy';
 
 type Seccion = typeof CEREBRO_SECCIONES[number]['id'];
 
@@ -41,7 +42,7 @@ interface SegundoCerebroProps {
  * con la lista escondida.
  */
 export function SegundoCerebro(props: SegundoCerebroProps) {
-  const [seccion, setSeccion] = useState<Seccion>('inbox');
+  const [seccion, setSeccion] = useState<Seccion>('hoy');
   const inboxPendientes = props.inbox.filter(i => !i.procesado).length;
 
   // La franja va adentro del contenedor de cada sección: la altura de la caja
@@ -63,6 +64,17 @@ export function SegundoCerebro(props: SegundoCerebroProps) {
         )}</button>
       ))}
     </div>
+  );
+
+  if (seccion === 'hoy') return (
+    <CerebroHoy
+      header={header}
+      personas={props.personas}
+      grupos={props.grupos}
+      inbox={props.inbox}
+      relaciones={props.relaciones}
+      onRevisar={() => setSeccion('inbox')}
+    />
   );
 
   if (seccion === 'personas') return (
