@@ -141,6 +141,15 @@ describe('sinClasificar', () => {
     ], ahora);
     expect(r.map(i => i.id)).toEqual(['viejo', 'justo']);
   });
+
+  it('trae enseguida lo anotado a mano, pero no si ya se procesó', () => {
+    const r = sinClasificar([
+      item({ id: 'mio', origen: 'manual', recibidoEn: '2026-12-13T11:59:00-03:00' }),
+      item({ id: 'agente', recibidoEn: '2026-12-13T11:59:00-03:00' }),
+      item({ id: 'mio-hecho', origen: 'manual', recibidoEn: '2026-12-13T11:00:00-03:00', procesado: true }),
+    ], ahora);
+    expect(r.map(i => i.id)).toEqual(['mio']);
+  });
 });
 
 describe('armarHoy', () => {

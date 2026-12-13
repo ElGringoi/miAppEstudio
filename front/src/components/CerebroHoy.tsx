@@ -1,21 +1,23 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Send } from 'lucide-react';
 import type { FSGrupo, FSInboxItem, FSPersona, FSRelacion } from '../types';
 import { hoyLocal } from '../utils/fecha';
 import { fmtMonto, saldoPendientes } from '../utils/helpers';
-import { armarHoy, HOY_MINUTOS_TRABADO, type PendienteHoy } from '../utils/hoy';
+import { armarHoy, type PendienteHoy } from '../utils/hoy';
 
 /**
  * Pestaña Hoy del Segundo Cerebro: lo que conviene mirar hoy, armado con lo que
  * ya cargó el programa o vos. Solo dibuja; las reglas están en utils/hoy.ts.
  * Cada tarjeta se esconde si está vacía.
  */
-export function CerebroHoy({ header, personas, grupos, inbox, relaciones, onRevisar }: {
+export function CerebroHoy({ header, personas, grupos, inbox, relaciones, onRevisar, onCapturar }: {
   header:     ReactNode;
   personas:   FSPersona[];
   grupos:     FSGrupo[];
   inbox:      FSInboxItem[];
   relaciones: FSRelacion[];
   onRevisar:  () => void;
+  onCapturar: (texto: string) => Promise<void>;
 }) {
   const hoy = hoyLocal();
   const resumen = useMemo(
@@ -31,9 +33,10 @@ export function CerebroHoy({ header, personas, grupos, inbox, relaciones, onRevi
       style={{ height: 'calc(100vh - 11rem)', minHeight: '520px' }}
     >
       {header}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+        <Captura onCapturar={onCapturar} />
         {vacio ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
             <p className="text-base font-bold text-on-surface">Nada urgente hoy</p>
             <p className="max-w-sm text-sm text-on-surface-variant">
               Cuando se acerque una fecha, quede algo pendiente con alguien o pase tiempo sin hablar con una persona, aparece acá.
@@ -75,12 +78,12 @@ export function CerebroHoy({ header, personas, grupos, inbox, relaciones, onRevi
                 </Tarjeta>
               )}
               {sinClasificar.length > 0 && (
-                <Tarjeta titulo="Sin clasificar" pista={`más de ${HOY_MINUTOS_TRABADO} minutos`} pistaTono="text-warning">
+                <Tarjeta titulo="Sin clasificar" pista="para revisar" pistaTono="text-warning">
                   <div className="flex min-h-11 items-center gap-3 rounded-xl bg-surface-container-high px-3 py-2">
                     <p className="flex-1 text-sm text-on-surface">
                       {sinClasificar.length === 1
-                        ? 'Un mensaje no se pudo clasificar'
-                        : `${sinClasificar.length} mensajes no se pudieron clasificar`}
+                        ? 'Un mensaje para clasificar'
+                        : `${sinClasificar.length} mensajes para clasificar`}
                     </p>
                     <button
                       onClick={onRevisar}
@@ -96,6 +99,60 @@ export function CerebroHoy({ header, personas, grupos, inbox, relaciones, onRevi
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Campo para anotar algo al paso. Va al inbox con origen 'manual' y aparece
+ * enseguida en "Sin clasificar". Si falla, App.tsx muestra el aviso y el
+ * texto vuelve al campo para no perderlo.
+ */
+function Captura({ onCapturar }: { onCapturar: (texto: string) => Promise<void> }) {
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [listo, setListo] = useState(false);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const t = texto.trim();
+    if (!t || enviando) return;
+    setEnviando(true);
+    setTexto('');
+    try {
+      await onCapturar(t);
+      setListo(true);
+    } catch {
+      setTexto(t);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-1.5">
+      <div className="flex gap-2">
+        <label htmlFor="hoy-captura" className="sr-only">Anotar algo rápido</label>
+        <input
+          id="hoy-captura"
+          value={texto}
+          onChange={e => { setTexto(e.target.value); setListo(false); }}
+          placeholder="Anotá algo rápido..."
+          autoComplete="off"
+          className="min-h-11 flex-1 rounded-xl bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        />
+        <button
+          type="submit"
+          disabled={!texto.trim() || enviando}
+          aria-label="Guardar"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-primary text-on-primary outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      <p aria-live="polite" className="min-h-4 px-1 text-xs text-on-surface-variant">
+        {listo ? 'Guardado. Lo clasificás desde "Sin clasificar".' : ''}
+      </p>
+    </form>
   );
 }
 

@@ -1744,7 +1744,11 @@ export default function App() {
       await addDoc(collection(db, 'usuarios', user.uid, 'inbox'), {
         texto: texto.trim(), origen: 'manual', recibidoEn: new Date().toISOString(), procesado: false,
       });
-    } catch (e) { console.error(e); showToast('Error al guardar en el inbox'); }
+    } catch (e) {
+      console.error(e);
+      showToast('Error al guardar en el inbox');
+      throw e;   // el campo que llamó recupera el texto
+    }
   }
 
   async function borrarInbox(id: string) {
