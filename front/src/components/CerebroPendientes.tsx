@@ -3,17 +3,12 @@ import type { FSPendiente, FSFechaClave, TipoFechaClave, Moneda, PendienteDirecc
 import { cn } from '../lib/utils';
 import { Plus, Trash2, Check, Pencil, X } from 'lucide-react';
 import { MONEDA_META, TIPO_FECHA_META } from '../utils/constants';
-import { proximaOcurrencia, saldoPendientes } from '../utils/helpers';
+import { fmtMonto, proximaOcurrencia, saldoPendientes } from '../utils/helpers';
 import { hoyLocal } from '../utils/fecha';
 
 const MONEDAS: Moneda[] = ['ARS', 'USD', 'EUR', 'BRL', 'CLP', 'UYU'];
 
 const tipoIcon = (t: TipoFechaClave) => TIPO_FECHA_META.find(x => x.id === t)?.icon ?? '📅';
-
-function fmtMonto(monto: number, moneda?: string) {
-  const sym = MONEDA_META[moneda ?? 'ARS']?.symbol ?? '$';
-  return `${sym} ${monto.toLocaleString('es-AR')}`;
-}
 
 const INPUT = 'px-3 py-2 rounded-lg bg-white dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400';
 const ICON_BTN = 'p-1 rounded text-slate-400 shrink-0 transition-colors';

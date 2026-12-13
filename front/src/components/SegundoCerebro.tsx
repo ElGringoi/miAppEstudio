@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FSEntradaDiario, FSPersona, FSGrupo, FSRelacion, FSInboxItem, InboxDestino } from '../types';
+import { MessageCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { CEREBRO_SECCIONES } from '../utils/constants';
 import { CerebroNotas } from './CerebroNotas';
@@ -7,8 +8,14 @@ import { CerebroPersonas } from './CerebroPersonas';
 import { CerebroGrupos } from './CerebroGrupos';
 import { CerebroChat } from './CerebroChat';
 import { CerebroInbox } from './CerebroInbox';
+import { CerebroHoy } from './CerebroHoy';
 
-type Seccion = typeof CEREBRO_SECCIONES[number]['id'];
+// Las tres pestañas visibles, más dos vistas que se abren desde adentro:
+// el chat (botón "Preguntale a tu cerebro") y el inbox (desde la tarjeta
+// "Sin clasificar" de Hoy). El programa del servidor clasifica lo que entra,
+// así que el inbox ya no es una pestaña: solo se usa para revisar lo trabado.
+type Seccion = typeof CEREBRO_SECCIONES[number]['id'] | 'chat' | 'inbox';
+type VistaPersonas = 'personas' | 'grupos';
 
 interface SegundoCerebroProps {
   entradas:        FSEntradaDiario[];
@@ -41,31 +48,77 @@ interface SegundoCerebroProps {
  * con la lista escondida.
  */
 export function SegundoCerebro(props: SegundoCerebroProps) {
-  const [seccion, setSeccion] = useState<Seccion>('inbox');
-  const inboxPendientes = props.inbox.filter(i => !i.procesado).length;
+  const [seccion, setSeccion] = useState<Seccion>('hoy');
+  const [vistaPersonas, setVistaPersonas] = useState<VistaPersonas>('personas');
+
+  const pill = (activo: boolean) => cn(
+    'shrink-0 min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+    activo
+      ? 'bg-primary-container text-on-primary-container'
+      : 'text-on-surface-variant hover:bg-surface-container-high'
+  );
 
   // La franja va adentro del contenedor de cada sección: la altura de la caja
   // es fija (calc(100vh - 11rem)) y si la franja quedara afuera se pasaría del
   // viewport, con scroll doble en mobile.
   const header = (
-    <div className="flex gap-1 p-2 border-b border-slate-200 dark:border-slate-700 overflow-x-auto shrink-0">
-      {CEREBRO_SECCIONES.map(s => (
-        <button key={s.id}
-          onClick={() => setSeccion(s.id)}
+    <div className="shrink-0 border-b border-outline-variant">
+      <div className="flex items-center gap-1 p-2 overflow-x-auto">
+        <nav aria-label="Secciones del Cerebro" className="flex gap-1">
+          {CEREBRO_SECCIONES.map(s => (
+            <button key={s.id}
+              onClick={() => setSeccion(s.id)}
+              aria-current={seccion === s.id ? 'page' : undefined}
+              className={pill(seccion === s.id)}
+            >{s.label}</button>
+          ))}
+        </nav>
+        <button
+          onClick={() => setSeccion(seccion === 'chat' ? 'hoy' : 'chat')}
+          aria-pressed={seccion === 'chat'}
           className={cn(
-            'shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-            seccion === s.id
-              ? 'bg-blue-600 text-white'
-              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+            'ml-auto shrink-0 flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            seccion === 'chat'
+              ? 'bg-primary-container text-on-primary-container'
+              : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
           )}
-        >{s.icon} {s.label}{s.id === 'inbox' && inboxPendientes > 0 && (
-          <span className={cn('ml-1.5 px-1.5 rounded-full text-[10px]', seccion === s.id ? 'bg-white/25' : 'bg-blue-600 text-white')}>{inboxPendientes}</span>
-        )}</button>
-      ))}
+        >
+          <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Preguntale a tu cerebro</span>
+          <span className="sm:hidden">Preguntar</span>
+        </button>
+      </div>
+      {seccion === 'personas' && (
+        <div role="group" aria-label="Ver personas o grupos" className="flex gap-1 px-2 pb-2">
+          {(['personas', 'grupos'] as const).map(v => (
+            <button key={v}
+              onClick={() => setVistaPersonas(v)}
+              aria-pressed={vistaPersonas === v}
+              className={pill(vistaPersonas === v)}
+            >{v === 'personas' ? 'Personas' : 'Grupos'}</button>
+          ))}
+        </div>
+      )}
+      {seccion === 'inbox' && (
+        <p className="px-4 pb-2 text-xs text-on-surface-variant">
+          Mensajes que el programa no pudo clasificar. Asignalos a mano o borralos.
+        </p>
+      )}
     </div>
   );
 
-  if (seccion === 'personas') return (
+  if (seccion === 'hoy') return (
+    <CerebroHoy
+      header={header}
+      personas={props.personas}
+      grupos={props.grupos}
+      inbox={props.inbox}
+      relaciones={props.relaciones}
+      onRevisar={() => setSeccion('inbox')}
+    />
+  );
+
+  if (seccion === 'personas' && vistaPersonas === 'personas') return (
     <CerebroPersonas
       header={header}
       personas={props.personas}
@@ -79,7 +132,7 @@ export function SegundoCerebro(props: SegundoCerebroProps) {
     />
   );
 
-  if (seccion === 'grupos') return (
+  if (seccion === 'personas') return (
     <CerebroGrupos
       header={header}
       grupos={props.grupos}
@@ -115,8 +168,6 @@ export function SegundoCerebro(props: SegundoCerebroProps) {
 
   return (
     <CerebroNotas
-      key={seccion}                    /* fuerza remount al alternar Notas/Ideas */
-      modo={seccion === 'ideas' ? 'ideas' : 'notas'}
       header={header}
       entradas={props.entradas}
       personas={props.personas}

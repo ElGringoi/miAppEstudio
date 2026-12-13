@@ -69,13 +69,16 @@ import { ErrorCarga } from './components/ErrorCarga';
 import { CierreDia } from './components/CierreDia';
 import { BitacoraWidget } from './components/BitacoraWidget';
 import { RocasWidget } from './components/RocasWidget';
+import { GrillaHabitos } from './components/GrillaHabitos';
+import { SeguimientoDiario } from './components/SeguimientoDiario';
+import type { FSSeguimientoDia } from './types';
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 // ─── Constantes de módulo (no recrear en cada render) ────────────────────────
 
 // Listeners de Firestore que tienen que responder antes de mostrar la app.
-const TOTAL_LISTENERS = 20;
+const TOTAL_LISTENERS = 21;
 
 const NAV: { id: TabId; icon: ReactNode; label: string }[] = [
   { id: 'dashboard',  icon: <LayoutDashboard className="w-5 h-5" />, label: 'Dashboard'  },
@@ -213,6 +216,7 @@ export default function App() {
   const [fsInbox,           setFsInbox]           = useState<FSInboxItem[]>([]);
   const [fsRelaciones,      setFsRelaciones]      = useState<FSRelacion[]>(RELACION_META);
   const [fsRocas,           setFsRocas]           = useState<FSRoca[]>([]);
+  const [fsSeguimiento,     setFsSeguimiento]     = useState<FSSeguimientoDia[]>([]);
 
   // ── Nuevas mejoras ────────────────────────────────────────────────────────
   const [showNotifications, setShowNotifications] = useState(false);
@@ -376,7 +380,8 @@ export default function App() {
     const u17 = onSnapshot(collection(db, 'usuarios', uid, 'grupos'),       s => { setFsGrupos(s.docs.map(d => ({ id: d.id, ...d.data() } as FSGrupo))); listo('grupos'); }, fallo('grupos'));
     const u18 = onSnapshot(collection(db, 'usuarios', uid, 'inbox'),        s => { setFsInbox(s.docs.map(d => ({ id: d.id, ...d.data() } as FSInboxItem))); listo('inbox'); }, fallo('inbox'));
     const u19 = onSnapshot(collection(db, 'usuarios', uid, 'rocas'),        s => { setFsRocas(s.docs.map(d => ({ id: d.id, ...d.data() } as FSRoca))); listo('rocas'); }, fallo('rocas'));
-    return () => { unsubStats(); uRel(); u2(); u3(); u4(); u5(); u6(); u7(); u8(); u9(); u10(); u11(); u12(); u13(); u14(); u15(); u16(); u17(); u18(); u19(); };
+    const u20 = onSnapshot(collection(db, 'usuarios', uid, 'seguimiento'), s => { setFsSeguimiento(s.docs.map(d => ({ id: d.id, ...d.data() } as FSSeguimientoDia))); listo('seguimiento'); }, fallo('seguimiento'));
+    return () => { unsubStats(); uRel(); u2(); u3(); u4(); u5(); u6(); u7(); u8(); u9(); u10(); u11(); u12(); u13(); u14(); u15(); u16(); u17(); u18(); u19(); u20(); };
   }, [user?.uid, reintentoCarga]);
 
   // ── Gym Rest Timer ─────────────────────────────────────────────────────────
@@ -546,6 +551,12 @@ export default function App() {
     return Object.entries(counts).map(([date, count]) => ({ date, count }));
   }, [fsHabitos]);
 
+  // Seguimiento (sueño y ánimo) indexado por fecha
+  const seguimientoPorFecha = useMemo(
+    () => Object.fromEntries(fsSeguimiento.map(s => [s.id, s])),
+    [fsSeguimiento],
+  );
+
   // Misiones filtradas para búsqueda
   const filteredMisiones = useMemo(() => {
     if (!missionSearch.trim()) return fsMisiones;
@@ -610,6 +621,17 @@ export default function App() {
   const pageSub    = useMemo(() => getPageSub(primerNombre), [primerNombre]);
 
   // ── Firestore writes ──────────────────────────────────────────────────────
+
+  // Sueño y ánimo: un doc por fecha. merge para no pisar el otro campo.
+  async function guardarSeguimiento(fecha: string, patch: Partial<Pick<FSSeguimientoDia, 'sueno' | 'animo'>>) {
+    if (!user?.uid) return;
+    try {
+      await setDoc(doc(db, 'usuarios', user.uid, 'seguimiento', fecha), patch, { merge: true });
+    } catch (e) {
+      console.error(e);
+      showToast('No se pudo guardar el seguimiento');
+    }
+  }
 
   async function toggleHabit(id: string) {
     if (!user?.uid) return;
@@ -3691,6 +3713,12 @@ export default function App() {
                     </div>
                   </>
               }
+
+              {/* Seguimiento del mes: grilla de hábitos, sueño y ánimo */}
+              <div className="bg-surface-container-low rounded-3xl p-4 md:p-6">
+                <GrillaHabitos habitos={fsHabitos} onToggleHoy={toggleHabit} />
+              </div>
+              <SeguimientoDiario seguimiento={seguimientoPorFecha} onGuardar={guardarSeguimiento} />
             </motion.div>
           )}
 

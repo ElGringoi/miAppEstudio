@@ -135,6 +135,7 @@ Todas las colecciones viven bajo `usuarios/{uid}/`:
 | `diario_prefs/main` | `FSDiarioPrefs` | Doc único: reacciones, tagScores, guardados, deportes/equipos. Escribir siempre con `setDoc(..., { merge: true })` |
 | `objetivos_cha` | `FSObjetivoCHA[]` | Objetivos de Carisma |
 | `cerebro_prefs/main` | `{ relaciones: FSRelacion[] }` | Tipos de relación de Personas editables; si no existe se usa `RELACION_META`. Escribir con `setDoc(..., { merge: true })` |
+| `seguimiento` | `FSSeguimientoDia` | Un doc por fecha (`YYYY-MM-DD`): `sueno` (horas) y `animo` (1–5). Escribir con `setDoc(..., { merge: true })`. Ver ADR-0008 |
 
 ### Tipos (en `types.ts`)
 

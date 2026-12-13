@@ -6,7 +6,7 @@
 
 ### Inventario
 
-**17 colecciones + 3 documentos únicos**, todos bajo `usuarios/{uid}/`:
+**18 colecciones + 3 documentos únicos**, todos bajo `usuarios/{uid}/`:
 
 | Ruta | Tipo TS | Escribe | Nota |
 |---|---|---|---|
@@ -28,6 +28,7 @@
 | `sueldos_meta` | `FSSueldoMeta` | App.tsx | id `{YYYY-MM}_{moneda}` |
 | `presupuestos` | `FSPresupuesto` | App.tsx | |
 | `metas_ahorro` | `FSMetaAhorro` | App.tsx | `montoActual` con `increment` |
+| `seguimiento` | `FSSeguimientoDia` | App.tsx | un doc por fecha (`YYYY-MM-DD`): `sueno` (horas) y `animo` (1–5). Escribe con `setDoc(..., { merge: true })`. ADR-0008 |
 | `diario_prefs/main` | `FSDiarioPrefs` | App.tsx (`merge: true`) | reacciones, tagScores, guardados |
 | `cerebro_prefs/main` | `{ relaciones: FSRelacion[] }` | App.tsx (`merge: true`) | si no existe se usa `RELACION_META` |
 
