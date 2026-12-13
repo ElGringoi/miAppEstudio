@@ -84,7 +84,7 @@ export function CerebroInbox({ header, inbox, personas, grupos, onCapturar, onPr
     if (!captura.trim()) return;
     const t = captura;
     setCaptura('');
-    await onCapturar(t);
+    try { await onCapturar(t); } catch { setCaptura(t); }
   }
 
   async function procesar() {

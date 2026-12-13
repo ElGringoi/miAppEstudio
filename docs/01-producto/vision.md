@@ -39,7 +39,7 @@ Lo que necesita de la app:
 | Misiones | `missions` | Árbol de objetivos con prerequisitos y costo |
 | Billetera | `billetera` | Ingresos, gastos, presupuestos, metas de ahorro |
 | Diario (La Gaceta) | `diario` | Edición diaria de 8 páginas con noticias y deportes en vivo |
-| Segundo Cerebro | `cerebro` | Tres pestañas: Hoy (fechas, pendientes, contactos fríos y sin clasificar), Notas (con filtro por área, Ideas incluida) y Personas (con Grupos). El chat con IA se abre desde "Preguntale a tu cerebro" y el inbox solo desde "Sin clasificar" |
+| Segundo Cerebro | `cerebro` | Tres pestañas: Hoy (campo para anotar rápido, fechas, pendientes, contactos fríos y sin clasificar), Notas (con filtro por área, Ideas incluida) y Personas (con Grupos). El chat con IA se abre desde "Preguntale a tu cerebro" y el inbox solo desde "Sin clasificar" |
 | Ajustes | `settings` | Perfil, Google Calendar, exportar datos |
 
 Detalle visual: [mapa-producto.md](mapa-producto.md). Casos de uso: [casos-de-uso.md](casos-de-uso.md).

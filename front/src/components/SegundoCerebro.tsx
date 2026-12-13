@@ -115,6 +115,7 @@ export function SegundoCerebro(props: SegundoCerebroProps) {
       inbox={props.inbox}
       relaciones={props.relaciones}
       onRevisar={() => setSeccion('inbox')}
+      onCapturar={props.onCapturarInbox}
     />
   );
 

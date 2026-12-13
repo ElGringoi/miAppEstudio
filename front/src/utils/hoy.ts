@@ -83,11 +83,16 @@ export function contactosFrios(personas: FSPersona[], relaciones: FSRelacion[], 
   return out.sort((a, b) => b.dias - a.dias).slice(0, HOY_MAX_FRIOS);
 }
 
-/** Ítems del inbox que siguen sin procesar después de 30 minutos, el más viejo primero. */
+/**
+ * Ítems del inbox sin procesar, el más viejo primero: los del programa después
+ * de 30 minutos, los anotados a mano enseguida.
+ */
 export function sinClasificar(inbox: FSInboxItem[], ahora: Date): FSInboxItem[] {
   const limite = ahora.getTime() - HOY_MINUTOS_TRABADO * 60_000;
+  // Lo que anotaste a mano aparece enseguida: ya sabés que está ahí y querés
+  // clasificarlo. Lo que trae el programa espera a que pase su ciclo.
   return inbox
-    .filter(i => !i.procesado && Date.parse(i.recibidoEn) <= limite)
+    .filter(i => !i.procesado && (i.origen === 'manual' || Date.parse(i.recibidoEn) <= limite))
     .sort((a, b) => Date.parse(a.recibidoEn) - Date.parse(b.recibidoEn));
 }
 
