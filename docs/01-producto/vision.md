@@ -39,7 +39,7 @@ Lo que necesita de la app:
 | Misiones | `missions` | Árbol de objetivos con prerequisitos y costo |
 | Billetera | `billetera` | Ingresos, gastos, presupuestos, metas de ahorro |
 | Diario (La Gaceta) | `diario` | Edición diaria de 8 páginas con noticias y deportes en vivo |
-| Segundo Cerebro | `cerebro` | Inbox, notas, ideas, personas, grupos y chat con IA |
+| Segundo Cerebro | `cerebro` | Hoy (fechas, pendientes, contactos fríos y sin clasificar), inbox, notas, ideas, personas, grupos y chat con IA |
 | Ajustes | `settings` | Perfil, Google Calendar, exportar datos |
 
 Detalle visual: [mapa-producto.md](mapa-producto.md). Casos de uso: [casos-de-uso.md](casos-de-uso.md).
