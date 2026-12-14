@@ -110,8 +110,38 @@ export type FSPersona = {
   grupos?:         string[];  // ids de FSGrupo — FUENTE DE VERDAD de la membresía
   ultimoContacto?: string;    // gancho XP Carisma — todavía sin usar
   xpOtorgado?:     number;    // gancho XP Carisma — anti doble-conteo
+  perfil?:         FSPerfilPersona; // ficha completa; la llena el agente (n8n) y el radar se edita a mano
   createdAt?:      string;
   updatedAt?:      string;
+};
+
+// ─── Ficha completa de persona ───────────────────────────────────────────────
+// Contrato para el agente en docs/PERFIL_PERSONA_AGENTE.md. Cada dato dice de
+// dónde salió y qué tan seguro es. Salud, religión, política, documento y
+// ciclo nunca se guardan (utils/fichaPersona.ts los descarta igual).
+
+export type ConfianzaDato = 'alta' | 'media' | 'baja';
+
+export type CapaPerfil =
+  | 'identidad' | 'vida' | 'gustos' | 'habilidades' | 'personalidad'
+  | 'relacion' | 'afecto' | 'red' | 'historia' | 'proximos';
+
+export type FSDatoPerfil = {
+  campo:      string;          // ej: "Trabajo", "Comida favorita"
+  valor:      string;
+  confianza:  ConfianzaDato;
+  fuente?:    string;          // ej: "WhatsApp · 3 mar 2026"
+};
+
+export type RadarPersonaKey = 'carisma' | 'inteligencia' | 'economia' | 'etica' | 'energia';
+
+export type TendenciaAfecto = 'sube' | 'baja' | 'igual';
+
+export type FSPerfilPersona = {
+  datos?:  Partial<Record<CapaPerfil, FSDatoPerfil[]>>;
+  radar?:  Partial<Record<RadarPersonaKey, number>>;   // 0 a 10
+  afecto?: { puntaje: number; tipo?: string; tendencia?: TendenciaAfecto; motivo?: string }; // puntaje 0 a 100
+  actualizadoEn?: string;      // ISO, lo pone el agente
 };
 
 export type FSGrupo = {

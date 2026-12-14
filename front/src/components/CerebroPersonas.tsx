@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import type { FSPersona, FSGrupo, FSRelacion, FSEntradaDiario, FSPendiente, FSFechaClave, FSSpark, FSConexion } from '../types';
+import type { RadarPersonaKey, FSPersona, FSGrupo, FSRelacion, FSEntradaDiario, FSPendiente, FSFechaClave, FSSpark, FSConexion } from '../types';
 import { cn } from '../lib/utils';
 import { Plus, Trash2, Pencil, Link2, Phone, Mail, Settings2 } from 'lucide-react';
 import { RELACION_COLORES } from '../utils/constants';
@@ -9,6 +9,8 @@ import { proximaOcurrencia } from '../utils/helpers';
 import { CerebroLayout, CerebroSearch, PanelActions, CerebroVacio, NuevoButton, FilaAcciones } from './CerebroLayout';
 import { PendientesEditor, PendientesList, FechasClaveEditor, FechasClaveList } from './CerebroPendientes';
 import { hoyLocal } from '../utils/fecha';
+import { FichaPersona } from './FichaPersona';
+import { RADAR_EJES, limitar } from '../utils/fichaPersona';
 
 // Usa proximaOcurrencia (fecha de Argentina): el cumpleaños de hoy da 0 días, no 365.
 function getCumpleanoProximo(fechasClave?: FSFechaClave[]) {
@@ -32,12 +34,13 @@ type FormState = {
   pendientes: FSPendiente[]; fechasClave: FSFechaClave[];
   sparks: FSSpark[]; conexiones: FSConexion[];
   links: string[]; grupos: string[];
+  radar: Partial<Record<RadarPersonaKey, number>>;
 };
 
 const FORM_VACIO: FormState = {
   nombre: '', apodo: '', avatar: '', relacion: '',
   comoLaConoci: '', dondeLaConoci: '', telefono: '', email: '',
-  notas: '', tags: '', pendientes: [], fechasClave: [], sparks: [], conexiones: [], links: [], grupos: [],
+  notas: '', tags: '', pendientes: [], fechasClave: [], sparks: [], conexiones: [], links: [], grupos: [], radar: {},
 };
 
 interface Props {
@@ -93,12 +96,6 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
     [personas, selectedId]
   );
 
-  // Render defensivo: un grupo puede haber sido borrado desde otra pestaña.
-  const gruposDeSelected = useMemo(
-    () => (selected?.grupos ?? []).map(id => grupos.find(g => g.id === id)).filter(Boolean) as FSGrupo[],
-    [selected, grupos]
-  );
-
   const notasDeSelected = useMemo(
     () => (selected?.links ?? []).map(id => entradas.find(e => e.id === id)).filter(Boolean) as FSEntradaDiario[],
     [selected, entradas]
@@ -132,6 +129,7 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
       conexiones:    p.conexiones ?? [],
       links:         p.links ?? [],
       grupos:        p.grupos ?? [],
+      radar:         p.perfil?.radar ?? {},
     });
     setIsEditing(true);
   }
@@ -160,6 +158,9 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
         conexiones:    form.conexiones,
         links:         form.links,
         grupos:        form.grupos,
+        // El perfil completo lo escribe el agente: se conserva tal cual y solo
+        // se pisa el radar, que es lo único que se edita a mano.
+        perfil:        { ...(selected?.perfil ?? {}), radar: form.radar },
       };
       await onSave(data, selectedId ?? undefined);
       setIsEditing(false);
@@ -349,93 +350,28 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
                 </button>
               </div>
 
-              {/* DATOS CRUCIALES / SALVAVIDAS */}
-              <Bloque titulo="🛡️ Datos cruciales / salvavidas">
-                <div className="space-y-3">
-                  {relMeta(selected.relacion) && (
-                    <div className="flex items-center gap-2">
-                      <span className={cn('px-2.5 py-1 rounded text-white text-xs font-bold', relMeta(selected.relacion)!.color)}>
-                        {relMeta(selected.relacion)!.icon} {relMeta(selected.relacion)!.label}
-                      </span>
-                    </div>
+              {/* CONTACTO RÁPIDO */}
+              {(selected.telefono || selected.email) && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {selected.telefono && (
+                    <a href={`tel:${selected.telefono}`}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <Phone className="w-3 h-3" /> {selected.telefono}
+                    </a>
                   )}
-                  {!relMeta(selected.relacion) && selected.relacion && (
-                    <div>
-                      <span className="px-2.5 py-1 rounded bg-slate-600 text-white text-xs font-bold">
-                        {selected.relacion}
-                      </span>
-                    </div>
-                  )}
-
-                  {(selected.comoLaConoci || selected.dondeLaConoci) && (
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                      <span className="font-semibold">Cómo nos conocimos:</span> {selected.comoLaConoci}
-                      {selected.comoLaConoci && selected.dondeLaConoci && ' · '}
-                      {selected.dondeLaConoci && <span className="italic">{selected.dondeLaConoci}</span>}
-                    </p>
-                  )}
-
-                  {(selected.telefono || selected.email) && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {selected.telefono && (
-                        <a href={`tel:${selected.telefono}`}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                        >
-                          <Phone className="w-3 h-3" /> {selected.telefono}
-                        </a>
-                      )}
-                      {selected.email && (
-                        <a href={`mailto:${selected.email}`}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                        >
-                          <Mail className="w-3 h-3" /> {selected.email}
-                        </a>
-                      )}
-                    </div>
+                  {selected.email && (
+                    <a href={`mailto:${selected.email}`}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <Mail className="w-3 h-3" /> {selected.email}
+                    </a>
                   )}
                 </div>
-              </Bloque>
-
-              {/* SPARKS DE CONVERSACIÓN */}
-              {(selected.sparks ?? []).length > 0 && (
-                <Bloque titulo="✨ Sparks de conversación & rompehuelos">
-                  <div className="space-y-2">
-                    {selected.sparks!.map(s => (
-                      <div key={s.id} className="flex gap-2 text-sm">
-                        <span className="text-base">{s.tipo === 'pasion' ? '💡' : '❓'}</span>
-                        <p className="text-slate-600 dark:text-slate-400">{s.contenido}</p>
-                      </div>
-                    ))}
-                  </div>
-                </Bloque>
               )}
 
-              {/* TAGS SINÁPTICOS & GUSTOS */}
-              {(selected.tags ?? []).length > 0 && (
-                <Bloque titulo="🏷️ Tags sinápticos & gustos">
-                  <div className="flex flex-wrap gap-2">
-                    {selected.tags!.map(t => (
-                      <span key={t} className="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-medium">
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                </Bloque>
-              )}
-
-              {/* HISTORIAL DE CONEXIONES */}
-              {(selected.conexiones ?? []).length > 0 && (
-                <Bloque titulo="🔗 Historial de conexiones">
-                  <div className="space-y-2">
-                    {[...selected.conexiones!].reverse().map(c => (
-                      <div key={c.id} className="text-xs text-slate-600 dark:text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
-                        <p className="font-semibold text-slate-700 dark:text-slate-300">{c.fecha} · {c.tipo}</p>
-                        {c.notas && <p className="mt-1 italic">{c.notas}</p>}
-                      </div>
-                    ))}
-                  </div>
-                </Bloque>
-              )}
+              {/* FICHA COMPLETA: radar + 10 capas con fuente y confianza */}
+              <FichaPersona persona={selected} grupos={grupos} relaciones={relaciones} />
 
               {/* PENDIENTES */}
               {(selected.pendientes ?? []).length > 0 && (
@@ -460,19 +396,6 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
                     className="prose-sm text-slate-700 dark:text-slate-300"
                     dangerouslySetInnerHTML={{ __html: renderMarkdown(selected.notas) }}
                   />
-                </Bloque>
-              )}
-
-              {/* GRUPOS */}
-              {gruposDeSelected.length > 0 && (
-                <Bloque titulo="👥 Grupos">
-                  <div className="flex flex-wrap gap-2">
-                    {gruposDeSelected.map(g => (
-                      <span key={g.id} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium">
-                        {g.icono ?? '👥'} {g.nombre}
-                      </span>
-                    ))}
-                  </div>
                 </Bloque>
               )}
 
@@ -575,6 +498,26 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
                 <Input value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} placeholder="mail@ejemplo.com" />
               </Campo>
             </div>
+
+            <Campo label="Perfil de un vistazo (0 a 10)">
+              <div className="space-y-2">
+                {RADAR_EJES.map(e => {
+                  const v = form.radar[e.id];
+                  return (
+                    <label key={e.id} className="flex items-center gap-3 text-sm">
+                      <span className="w-24 shrink-0 text-slate-600 dark:text-slate-300">{e.label}</span>
+                      <input type="range" min={0} max={10} step={1}
+                        value={v ?? 0}
+                        aria-label={e.label}
+                        onChange={ev => setForm(f => ({ ...f, radar: { ...f.radar, [e.id]: limitar(Number(ev.target.value), 0, 10) } }))}
+                        className="flex-1 accent-primary"
+                      />
+                      <span className="w-6 text-right font-label tabular-nums text-on-surface">{v ?? '–'}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </Campo>
 
             <Campo label="Pendientes / deudas">
               <PendientesEditor
