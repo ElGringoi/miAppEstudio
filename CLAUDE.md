@@ -216,6 +216,7 @@ Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegado
 - `api/cerebro-chat.ts` — función serverless de Vercel (`POST /api/cerebro-chat`). Verifica el ID token de Firebase y llama a Groq.
 - Variables en Vercel: `GROQ_API_KEY` (obligatoria), `GROQ_MODEL` y `ALLOWED_UIDS` (opcionales) y `VITE_FIREBASE_API_KEY` (para verificar el token). Plantilla en `.env.local.example`.
 - Keys de servicios pagos o privados **nunca** con prefijo `VITE_`: Vite las mete en el bundle del navegador.
+- Ficha de persona (Personas): `components/FichaPersona.tsx` + `utils/fichaPersona.ts`; el agente escribe `perfil` según [`docs/PERFIL_PERSONA_AGENTE.md`](docs/PERFIL_PERSONA_AGENTE.md).
 - Cliente: `front/src/lib/cerebro-api.ts` + `front/src/hooks/useCerebroChat.ts`. Si la IA falla, responde con la búsqueda local de `front/src/utils/cerebro-busqueda.ts`.
 - En `npm run dev` esta ruta no existe (el chat cae a la búsqueda local); para probarla, `vercel dev`. Setup completo en [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md).
 
