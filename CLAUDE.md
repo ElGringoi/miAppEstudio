@@ -202,6 +202,12 @@ Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegado
 
 ---
 
+## App instalable (PWA)
+
+`public/manifest.webmanifest` + `public/sw.js` (registrado en `main.tsx` solo en producción) permiten agregar la app a la pantalla de inicio del celular. El service worker usa red primero para las páginas: un deploy nuevo se ve al volver a abrir la app. Detalle en [`docs/07-operaciones/entornos-y-deploy.md`](docs/07-operaciones/entornos-y-deploy.md).
+
+---
+
 ## Diario: edición en vivo
 
 - `api/edicion.ts` — función serverless de Vercel (`GET /api/edicion`). Cacheada en el CDN 30 min (`s-maxage`), igual para todos los usuarios.

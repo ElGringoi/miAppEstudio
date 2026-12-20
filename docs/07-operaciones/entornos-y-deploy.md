@@ -12,6 +12,15 @@
 
 `firebase.json` define hosting en Firebase (`dist/` con rewrite SPA), pero **producción corre en Vercel**. El bloque de hosting de Firebase no se usa.
 
+### App instalable (PWA)
+
+La app se puede agregar a la pantalla de inicio del celular y abre como una app (sin barra del navegador):
+
+- `public/manifest.webmanifest`: nombre, colores e íconos (`public/icons/`, más `public/apple-touch-icon.png` para iPhone).
+- `public/sw.js`: service worker. Páginas con **red primero** (cada deploy se ve al abrir la app; sin conexión usa la última copia), `/assets/` desde caché (llevan hash) y todo lo demás (Firebase, `/api/`, fuentes) directo a la red. Si se cambia la estrategia, subir el nombre del caché (`questflow-v1` → `v2`).
+- Se registra en `front/src/main.tsx` solo en producción (`import.meta.env.PROD`), así no molesta en `npm run dev`.
+- El dibujo del ícono es el de `public/favicon.svg` (check-circle del logo sobre fondo oscuro); los PNG son ese mismo dibujo exportado (los de Android y Apple, sin esquinas redondeadas porque el sistema las recorta).
+
 ### Variables de entorno
 
 | Variable | Dónde se usa | ¿Llega al navegador? | Dónde se configura |
