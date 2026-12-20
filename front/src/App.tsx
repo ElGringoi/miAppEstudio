@@ -1924,6 +1924,12 @@ export default function App() {
     window.location.reload();
   }
 
+  // Desde los botones de la app se pide confirmación: cerrar sesión borra la caché del dispositivo
+  // y hay que volver a entrar con Google.
+  function pedirCerrarSesion() {
+    if (confirm('¿Cerrar sesión? Vas a tener que volver a entrar con Google.')) void cerrarSesion();
+  }
+
   // Discord webhook
 
   function disconnectGCal() {
@@ -2397,9 +2403,9 @@ export default function App() {
               <Sword className="absolute -right-4 -bottom-4 w-20 h-20 text-secondary/10 group-hover:rotate-12 transition-transform duration-500" />
             </div>
           )}
-          <div className={cn('flex items-center gap-3', !sidebarOpen && 'justify-center')}>
+          <div className={cn('flex items-center', sidebarOpen ? 'gap-3' : 'flex-col gap-2')}>
             {user.photoURL
-              ? <img src={user.photoURL} className="h-9 w-9 shrink-0 rounded-full ring-2 ring-primary/60" />
+              ? <img src={user.photoURL} alt="" className="h-9 w-9 shrink-0 rounded-full ring-2 ring-primary/60" />
               : <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">{initials}</div>
             }
             {sidebarOpen && (
@@ -2408,6 +2414,10 @@ export default function App() {
                 <p className="text-[10px] text-outline truncate">{user.email}</p>
               </div>
             )}
+            <button onClick={pedirCerrarSesion} aria-label="Cerrar sesión" title="Cerrar sesión"
+              className="shrink-0 p-2.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container-high transition-colors">
+              <LogOut className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </aside>
@@ -4281,7 +4291,7 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button onClick={cerrarSesion}
+                  <button onClick={pedirCerrarSesion}
                     className="flex items-center gap-2 px-6 py-3 border border-red-200 dark:border-red-900/40 text-red-600 rounded-xl text-xs font-black hover:bg-red-50 dark:hover:bg-red-900/10 transition-all">
                     <LogOut className="w-4 h-4" /> Cerrar sesión
                   </button>
