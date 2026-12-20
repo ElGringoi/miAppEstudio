@@ -193,7 +193,7 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
       <CerebroSearch value={search} onChange={setSearch} placeholder="Buscar personas..." />
 
       {relacionesEnUso.length > 0 && (
-        <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-slate-200 dark:border-slate-700">
           {relacionesEnUso.map(r => (
             <button key={r.id}
               onClick={() => setRelFilter(relFilter === r.id ? null : r.id)}
@@ -224,7 +224,7 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
           return (
             <div key={p.id}
               className={cn(
-                'group flex items-start gap-1 pr-2 border-b border-slate-100 dark:border-slate-800 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50',
+                'group flex items-start gap-1 pr-2 border-b border-slate-200 dark:border-slate-700 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50',
                 selectedId === p.id && 'bg-blue-50 dark:bg-blue-900/20 border-l-[3px] border-l-blue-500'
               )}
             >
@@ -237,17 +237,17 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-1 ml-7">
                 {relMeta(p.relacion) && (
-                  <span className={cn('px-1.5 py-0.5 rounded text-white text-[10px] font-bold', relMeta(p.relacion)!.color)}>
+                  <span className={cn('px-1.5 py-0.5 rounded text-white text-xs font-bold', relMeta(p.relacion)!.color)}>
                     {relMeta(p.relacion)!.icon} {relMeta(p.relacion)!.label}
                   </span>
                 )}
                 {debe > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-xs font-bold">
                     {debe} pendiente{debe > 1 ? 's' : ''}
                   </span>
                 )}
                 {prox && (
-                  <span className="px-1.5 py-0.5 rounded bg-pink-500 text-white text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded bg-orange-500 text-white text-xs font-bold">
                     🎂 {prox.o!.dias === 0 ? 'hoy' : `en ${prox.o!.dias}d`}
                   </span>
                 )}
@@ -292,7 +292,7 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
         const otrosFechas = (selected.fechasClave ?? []).filter(f => f.tipo !== 'cumple');
 
         return (
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full animate-in fade-in duration-200">
             <PanelActions onBack={() => setShowRight(false)}>
               <button onClick={() => openEditar(selected)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -322,30 +322,30 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
 
               {/* CUMPLEAÑOS PRÓXIMO */}
               {cumpleProx && (
-                <div className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800">
+                <div className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-900/30 dark:to-yellow-900/30 border border-orange-200 dark:border-orange-700">
                   <span className="text-xl">🎂</span>
                   <div className="text-center flex-1">
-                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                    <p className="text-sm font-semibold text-orange-900 dark:text-orange-100">
                       Cumpleaños en {cumpleProx.dias === 0 ? 'hoy' : `${cumpleProx.dias} días`}
                     </p>
-                    <p className="text-xs text-amber-700 dark:text-amber-200">REGALO PENDIENTE</p>
+                    <p className="text-xs text-orange-700 dark:text-orange-200">REGALO PENDIENTE</p>
                   </div>
                 </div>
               )}
 
               {/* BOTONES DE ACCIÓN */}
               <div className="grid grid-cols-3 gap-2">
-                <button className="flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-xs font-medium text-slate-700 dark:text-slate-300">
+                <button className="flex flex-col items-center gap-1 px-3 py-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span className="text-lg">📝</span>
-                  <span className="text-[10px]">Nota Rápida</span>
+                  <span className="text-xs">Nota Rápida</span>
                 </button>
-                <button className="flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-xs font-medium text-slate-700 dark:text-slate-300">
+                <button className="flex flex-col items-center gap-1 px-3 py-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span className="text-lg">💬</span>
-                  <span className="text-[10px]">Chat</span>
+                  <span className="text-xs">Chat</span>
                 </button>
-                <button className="flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-xs font-medium text-slate-700 dark:text-slate-300">
+                <button className="flex flex-col items-center gap-1 px-3 py-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span className="text-lg">📍</span>
-                  <span className="text-[10px]">Touch</span>
+                  <span className="text-xs">Touch</span>
                 </button>
               </div>
 
@@ -650,7 +650,7 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
 
 function Bloque({ titulo, children }: { titulo: ReactNode; children: ReactNode }) {
   return (
-    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 first:pt-0 first:border-t-0">
+    <div className="pt-4 border-t border-slate-200 dark:border-slate-700 first:pt-0 first:border-t-0">
       <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{titulo}</p>
       {children}
     </div>
