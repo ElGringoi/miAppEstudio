@@ -31,6 +31,7 @@
 | `seguimiento` | `FSSeguimientoDia` | App.tsx | un doc por fecha (`YYYY-MM-DD`): `sueno` (horas) y `animo` (1–5). Escribe con `setDoc(..., { merge: true })`. ADR-0008 |
 | `diario_prefs/main` | `FSDiarioPrefs` | App.tsx (`merge: true`) | reacciones, tagScores, guardados |
 | `cerebro_prefs/main` | `{ relaciones: FSRelacion[] }` | App.tsx (`merge: true`) | si no existe se usa `RELACION_META` |
+| `perfil/main` | `{ foto?: string; actualizada?: string }` | App.tsx (`merge: true`) | foto de perfil propia: data URL JPEG 256 × 256 (≤ 200 000 caracteres). Sin foto se usa la de Google. No frena la carga. ADR-0009 |
 
 `FSLogro` existe en `types.ts:158` pero **no se guarda**: los logros se calculan en cada render.
 
