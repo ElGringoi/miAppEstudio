@@ -24,16 +24,126 @@ export function statsFromDoc(fsDoc: FSStatsDoc | null): Stat[] {
   });
 }
 
+// ── Misiones ─────────────────────────────────────────────────────────────────
+// En Firestore las misiones son una lista plana con parentId. Estos helpers la
+// leen como árbol tolerando datos rotos: si el padre ya no existe o hay un ciclo
+// (A hija de B y B hija de A), la misión pasa a ser raíz y nunca queda invisible.
+
+/** Padre "real" de cada misión: null si no tiene, si el padre no existe o si hay un ciclo. */
+export function padresEfectivos(misiones: FSMision[]): Map<string, string | null> {
+  const porId = new Map(misiones.map(m => [m.id, m]));
+  const res = new Map<string, string | null>();
+  for (const m of misiones) {
+    const padre = m.parentId && porId.has(m.parentId) ? m.parentId : null;
+    // Subo por los ancestros: si vuelvo a pasar por la misma misión, hay un ciclo.
+    let ciclo = false;
+    const vistos = new Set<string>();
+    for (let actual = padre; actual; actual = porId.get(actual)?.parentId ?? null) {
+      if (actual === m.id) { ciclo = true; break; }
+      if (vistos.has(actual)) break; // ciclo más arriba, que no la incluye
+      vistos.add(actual);
+    }
+    res.set(m.id, ciclo ? null : padre);
+  }
+  return res;
+}
+
+function hijasPorPadre(misiones: FSMision[]): Map<string | null, FSMision[]> {
+  const padres = padresEfectivos(misiones);
+  const res = new Map<string | null, FSMision[]>();
+  for (const m of misiones) {
+    const p = padres.get(m.id) ?? null;
+    const lista = res.get(p);
+    if (lista) lista.push(m); else res.set(p, [m]);
+  }
+  for (const lista of res.values()) lista.sort((a, b) => a.orden - b.orden);
+  return res;
+}
+
+/**
+ * Misiones completas de verdad. Una hoja, si está marcada; una misión con
+ * sub-misiones, cuando todas sus sub-misiones están completas (su propio
+ * `completada` no cuenta: su progreso sale de las hijas).
+ */
+export function misionesCompletas(misiones: FSMision[]): Set<string> {
+  const hijas = hijasPorPadre(misiones);
+  const memo = new Map<string, boolean>();
+  const completa = (m: FSMision): boolean => {
+    const cache = memo.get(m.id);
+    if (cache !== undefined) return cache;
+    const kids = hijas.get(m.id) ?? [];
+    const r = kids.length ? kids.every(completa) : m.completada;
+    memo.set(m.id, r);
+    return r;
+  };
+  return new Set(misiones.filter(completa).map(m => m.id));
+}
+
+/** Todas las descendientes de una misión, sin incluirla. */
+export function descendientesDe(misiones: FSMision[], id: string): Set<string> {
+  const hijas = hijasPorPadre(misiones);
+  const res = new Set<string>();
+  const pila = [id];
+  while (pila.length) {
+    for (const h of hijas.get(pila.pop()!) ?? []) {
+      if (h.id !== id && !res.has(h.id)) { res.add(h.id); pila.push(h.id); }
+    }
+  }
+  return res;
+}
+
+/** Padre, abuelo... de una misión. */
+export function ancestrosDe(misiones: FSMision[], id: string): Set<string> {
+  const padres = padresEfectivos(misiones);
+  const res = new Set<string>();
+  for (let p = padres.get(id) ?? null; p && !res.has(p); p = padres.get(p) ?? null) res.add(p);
+  return res;
+}
+
+/**
+ * Misiones que no pueden ser prerequisito de `id` porque la dejarían bloqueada
+ * para siempre: ella misma, sus ancestros (se completan recién cuando ella se
+ * completa) y las que ya dependen de ella, directa o indirectamente.
+ */
+export function prerequisitosProhibidos(misiones: FSMision[], id: string): Set<string> {
+  const dependen = new Set<string>([id]);
+  for (let cambio = true; cambio;) {
+    cambio = false;
+    for (const m of misiones) {
+      if (!dependen.has(m.id) && (m.prerequisitos ?? []).some(p => dependen.has(p))) { dependen.add(m.id); cambio = true; }
+    }
+  }
+  return new Set([...dependen, ...ancestrosDe(misiones, id)]);
+}
+
+/** Misiones que coinciden con la búsqueda, más todos sus ancestros para que se vean en el árbol. */
+export function filtrarMisiones(misiones: FSMision[], busqueda: string): FSMision[] {
+  const q = busqueda.trim().toLowerCase();
+  if (!q) return misiones;
+  const padres = padresEfectivos(misiones);
+  const ids = new Set<string>();
+  for (const m of misiones) {
+    if (!m.titulo.toLowerCase().includes(q)) continue;
+    for (let id: string | null = m.id; id && !ids.has(id); id = padres.get(id) ?? null) ids.add(id);
+  }
+  return misiones.filter(m => ids.has(m.id));
+}
+
 export function buildTree(misiones: FSMision[]): MissionNode {
   const empty: MissionNode = { id: 'root', title: 'My Missions', type: 'epic', progress: 0, children: [] };
   if (!misiones.length) return empty;
 
-  const completedIds = new Set(misiones.filter(m => m.completada).map(m => m.id));
+  const hijas = hijasPorPadre(misiones);
+  const completas = misionesCompletas(misiones);
 
   function node(m: FSMision, depth: number): MissionNode {
-    const kids = misiones.filter(c => c.parentId === m.id).sort((a, b) => a.orden - b.orden).map(c => node(c, depth + 1));
-    const prog = kids.length ? Math.round(kids.filter(k => k.progress === 100).length / kids.length * 100) : m.completada ? 100 : 0;
-    const bloqueada = (m.prerequisitos ?? []).some(pid => !completedIds.has(pid));
+    const kids = (hijas.get(m.id) ?? []).map(c => node(c, depth + 1));
+    // Con hijas, el progreso es el promedio del de las hijas: así avanzar una
+    // sub-sub-misión también se nota arriba.
+    const prog = kids.length
+      ? Math.round(kids.reduce((s, k) => s + k.progress, 0) / kids.length)
+      : m.completada ? 100 : 0;
+    const bloqueada = !completas.has(m.id) && (m.prerequisitos ?? []).some(pid => !completas.has(pid));
     return {
       id: m.id, title: m.titulo,
       type: depth === 0 ? 'epic' : depth === 1 ? 'milestone' : 'task',
@@ -48,10 +158,11 @@ export function buildTree(misiones: FSMision[]): MissionNode {
     };
   }
 
-  const roots = misiones.filter(m => !m.parentId).sort((a, b) => a.orden - b.orden);
+  const roots = hijas.get(null) ?? [];
   if (!roots.length) return empty;
   if (roots.length === 1) return node(roots[0], 0);
-  const children = roots.map(r => node(r, 1));
+  // Varias raíces: cuelgan de una raíz virtual y siguen siendo épicas.
+  const children = roots.map(r => node(r, 0));
   return { id: 'root', title: 'My Missions', type: 'epic', progress: Math.round(children.reduce((s, c) => s + c.progress, 0) / children.length), children };
 }
 
