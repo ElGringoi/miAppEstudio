@@ -195,7 +195,7 @@ Basado en el diseño de Stitch "RPG Productivity & Study System". **Solo modo os
 - Tests de componentes y E2E (sí hay tests unitarios con Vitest)
 - CI/CD
 - `firestore.rules` en el repo (las reglas viven solo en la consola de Firebase; ver [ADR-0006](docs/08-decisiones/ADR-0006-firestore-rules.md))
-- Backend propio (solo dos funciones serverless en Vercel: `api/edicion.ts`, ver abajo, y `api/cerebro-chat.ts`, chat con Groq, ver [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md))
+- Backend propio (solo tres funciones serverless en Vercel: `api/edicion.ts`, ver abajo, `api/cerebro-chat.ts`, chat con Groq, ver [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md), y `api/widget.ts`, ver "Widgets del celular")
 - i18n
 
 Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegador) en `.env.local`, y `GROQ_API_KEY` / `GROQ_MODEL` / `ALLOWED_UIDS` **solo en Vercel**. Ejemplo en `.env.local.example`. Nunca un secreto con prefijo `VITE_`.
@@ -225,4 +225,12 @@ Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegado
 - Ficha de persona (Personas): `components/FichaPersona.tsx` + `utils/fichaPersona.ts`; el agente escribe `perfil` según [`docs/PERFIL_PERSONA_AGENTE.md`](docs/PERFIL_PERSONA_AGENTE.md).
 - Cliente: `front/src/lib/cerebro-api.ts` + `front/src/hooks/useCerebroChat.ts`. Si la IA falla, responde con la búsqueda local de `front/src/utils/cerebro-busqueda.ts`.
 - En `npm run dev` esta ruta no existe (el chat cae a la búsqueda local); para probarla, `vercel dev`. Setup completo en [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md).
+
+---
+
+## Widgets del celular
+
+- `api/widget.ts` — `GET /api/widget`, **pública y sin login** (un widget de Android no puede guardar claves). Devuelve **solo números**: % de hábitos hechos por día (30 días) y avance total de las Rocas del mes. Nunca nombres ni títulos: así lo eligió Gastón.
+- `server/widget/firestore.ts` lee Firestore por REST con una cuenta de servicio (JWT firmado con `node:crypto`, sin `firebase-admin`); `server/widget/resumen.ts` arma el resumen (lógica pura, con tests).
+- Variables solo en Vercel: `WIDGET_SERVICE_ACCOUNT` (el JSON entero de la cuenta de servicio) y `WIDGET_UID` (el uid de Gastón). Sin ellas la ruta responde 500.
 
