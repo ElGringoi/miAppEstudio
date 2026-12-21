@@ -52,7 +52,7 @@ import confetti from 'canvas-confetti';
 
 const DEFAULT_TASK_COLOR = '#3b82f6';
 import { HOY, getToday, FS_KEYS, STAT_META, DIAS_CORTO, DIAS_LETRA, ESTADO_LIBRO_META, MATERIAL_ICON, CATEGORIAS_GASTO, CATEGORIAS_INGRESO, CLASS_META, RANK_META, RELACION_META, MONEDA_META, PRIORIDAD_META, APP_VERSION } from './utils/constants';
-import { xpLevel, statsFromDoc, buildTree, youtubeEmbedUrl, isHabitActiveToday, isHabitDoneToday, habitRecurrenceLabel, calcStreak, calcMainLevel, rankFromLevel, assignClass, calcXpPerDay, streakMultiplier, calcXpBySource, mesAnterior, calcToggleHabito, planBorrarMision } from './utils/helpers';
+import { xpLevel, statsFromDoc, buildTree, youtubeEmbedUrl, isHabitActiveToday, isHabitDoneToday, habitRecurrenceLabel, calcStreak, calcMainLevel, rankFromLevel, assignClass, calcXpPerDay, streakMultiplier, calcXpBySource, mesAnterior, calcToggleHabito, planBorrarMision, misionesCompletas, filtrarMisiones, descendientesDe, ancestrosDe, prerequisitosProhibidos } from './utils/helpers';
 import { isoDe, sumarDias } from './utils/fecha';
 import { ProgressBar } from './components/ProgressBar';
 import { MisionCard } from './components/MisionCard';
@@ -397,6 +397,8 @@ export default function App() {
 
   const stats    = useMemo(() => statsFromDoc(fsStats), [fsStats]);
   const missions = useMemo(() => buildTree(fsMisiones), [fsMisiones]);
+  // Completas de verdad: una misión con sub-misiones cuenta cuando terminás todas.
+  const misionesOk = useMemo(() => misionesCompletas(fsMisiones), [fsMisiones]);
   const maxStatXp = useMemo(() => Math.max(...FS_KEYS.map(k => fsStats?.[k]?.xp ?? 0), 1), [fsStats]);
   const radarData = useMemo(() => FS_KEYS.map(k => ({
     subject: STAT_META[k].shortName,
@@ -558,23 +560,33 @@ export default function App() {
   );
 
   // Misiones filtradas para búsqueda
-  const filteredMisiones = useMemo(() => {
-    if (!missionSearch.trim()) return fsMisiones;
-    const q = missionSearch.toLowerCase();
-    const matchIds = new Set(fsMisiones.filter(m => m.titulo.toLowerCase().includes(q)).map(m => m.id));
-    fsMisiones.forEach(m => { if (matchIds.has(m.id) && m.parentId) matchIds.add(m.parentId); });
-    return fsMisiones.filter(m => matchIds.has(m.id));
-  }, [fsMisiones, missionSearch]);
+  // Incluye todos los ancestros de cada coincidencia (antes solo el padre, y las
+  // coincidencias de 3er nivel o más quedaban fuera del árbol).
+  const filteredMisiones = useMemo(() => filtrarMisiones(fsMisiones, missionSearch), [fsMisiones, missionSearch]);
+  // Opciones del formulario de misión que no rompen el árbol.
+  const padresPosibles = useMemo(() => {
+    if (!editingMisionId) return fsMisiones;
+    const desc = descendientesDe(fsMisiones, editingMisionId);
+    return fsMisiones.filter(m => m.id !== editingMisionId && !desc.has(m.id));
+  }, [fsMisiones, editingMisionId]);
+  // El padre elegido en el formulario y sus ancestros tampoco: se completan
+  // recién cuando se completa esta misión.
+  const prerequisitosPosibles = useMemo(() => {
+    const prohibidos = editingMisionId ? prerequisitosProhibidos(fsMisiones, editingMisionId) : new Set<string>();
+    const padre = misionForm.parentId === 'root' ? '' : misionForm.parentId;
+    if (padre) [padre, ...ancestrosDe(fsMisiones, padre)].forEach(id => prohibidos.add(id));
+    return fsMisiones.filter(m => !prohibidos.has(m.id));
+  }, [fsMisiones, editingMisionId, misionForm.parentId]);
 
   // Account stats para settings
   const accountStats = useMemo(() => {
     const totalXP = FS_KEYS.reduce((s, k) => s + (fsStats?.[k]?.xp ?? 0), 0);
     const mesStr  = HOY.slice(0, 7);
     const habitosMes = fsHabitos.reduce((s, h) => s + (h.completedDates?.filter(d => d.startsWith(mesStr)).length ?? 0), 0);
-    const misionesCompletadas = fsMisiones.filter(m => m.completada).length;
+    const misionesCompletadas = misionesOk.size;
     const librosTerminados = fsLibros.filter(l => l.estado === 'leido').length;
     return { totalXP, habitosMes, misionesCompletadas, librosTerminados };
-  }, [fsStats, fsHabitos, fsMisiones, fsLibros]);
+  }, [fsStats, fsHabitos, misionesOk, fsLibros]);
   const logrosUnlocked = useMemo(() => {
     const ids: string[] = [];
     if (fsHabitos.some(h => (h.completedDates?.length ?? 0) > 0)) ids.push('primera_quest');
@@ -710,12 +722,15 @@ export default function App() {
     // los opcionales vacíos van como null y se resuelven según el caso: al crear
     // se omiten, al editar se borran con deleteField() (si se omitieran, updateDoc
     // dejaría el valor viejo y no habría forma de vaciar un campo).
+    // Si cambió el padre, puede haber quedado marcado un prerequisito que ya no vale.
+    const posibles = new Set(prerequisitosPosibles.map(m => m.id));
+    const prereqsValidos = misionForm.prerequisitos.filter(id => posibles.has(id));
     const costo = parseFloat(misionForm.costoMonto);
     const tieneCosto = Number.isFinite(costo) && costo > 0;
     const opcionales = {
       descripcion:   misionForm.descripcion.trim() || null,
       prioridad:     misionForm.prioridad || null,
-      prerequisitos: misionForm.prerequisitos.length ? misionForm.prerequisitos : null,
+      prerequisitos: prereqsValidos.length ? prereqsValidos : null,
       costoMonto:    tieneCosto ? costo : null,
       costoMoneda:   tieneCosto ? misionForm.costoMoneda : null,
     };
@@ -724,7 +739,12 @@ export default function App() {
         const cambios = Object.fromEntries(
           Object.entries(opcionales).map(([k, v]) => [k, v ?? deleteField()])
         );
-        await updateDoc(doc(db, 'usuarios', user.uid, 'misiones', editingMisionId), { ...base, ...cambios });
+        // Si cambió de padre, va al final de sus nuevas hermanas.
+        const anterior = fsMisiones.find(m => m.id === editingMisionId);
+        const orden = anterior && (anterior.parentId ?? null) !== realParent
+          ? { orden: fsMisiones.filter(m => m.parentId === realParent).length }
+          : {};
+        await updateDoc(doc(db, 'usuarios', user.uid, 'misiones', editingMisionId), { ...base, ...orden, ...cambios });
         showToast('Misión actualizada', true);
       } else {
         const presentes = Object.fromEntries(
@@ -759,14 +779,19 @@ export default function App() {
     if (!user?.uid) return;
     const m = fsMisiones.find(x => x.id === id);
     if (!m) return;
-    if (!m.completada && (m.prerequisitos ?? []).length > 0) {
-      const completedIds = new Set(fsMisiones.filter(x => x.completada).map(x => x.id));
-      const bloqueada = m.prerequisitos!.some(pid => !completedIds.has(pid));
-      if (bloqueada) { showToast('Completá las misiones prerequisito primero'); return; }
+    // Una misión con sub-misiones no se marca a mano: se completa sola al terminar todas.
+    if (fsMisiones.some(x => x.parentId === id)) {
+      showToast('Se completa sola cuando terminás sus sub-misiones');
+      return;
+    }
+    if (!m.completada && (m.prerequisitos ?? []).some(pid => !misionesOk.has(pid))) {
+      showToast('Completá las misiones prerequisito primero');
+      return;
     }
     const nuevaCompletada = !m.completada;
     try {
       await updateDoc(doc(db, 'usuarios', user.uid, 'misiones', id), { completada: nuevaCompletada });
+      if (nuevaCompletada) confetti({ particleCount: 60, spread: 50, origin: { y: 0.6 } });
       if (nuevaCompletada && m.costoMonto && m.costoMonto > 0) {
         const sym = MONEDA_META[m.costoMoneda ?? 'ARS']?.symbol ?? '$';
         showConfirm(
@@ -781,7 +806,6 @@ export default function App() {
         );
       } else if (nuevaCompletada) {
         showToast('¡Misión completada!', true);
-        confetti({ particleCount: 60, spread: 50, origin: { y: 0.6 } });
       }
     } catch (e) {
       console.error(e);
@@ -2565,7 +2589,8 @@ export default function App() {
             const pctHabitos  = Math.round((done / Math.max(habitsToday.length, 1)) * 100);
             const todayGCal   = gcalForDate(new Date());
             const agendaHoy   = [...todayEventos, ...todayGCal.map(g => ({ _gcal: true as const, id: g.id, titulo: g.summary ?? '(sin título)', hora: gcalTime(g) }))];
-            const misionesTop = (missions.children ?? []).slice(0, 3);
+            // Épicas (misiones de primer nivel) que todavía no están completas.
+            const misionesTop = (missions.id === 'root' ? missions.children ?? [] : [missions]).filter(m => m.progress < 100).slice(0, 3);
             const card        = 'rounded-xl bg-surface-container p-4 shadow-lg flex flex-col gap-4 relative overflow-hidden';
             const cardTitle   = 'text-base font-bold text-on-surface flex items-center gap-2 min-w-0 [&>svg]:shrink-0';
             const chip        = 'font-label text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full whitespace-nowrap shrink-0';
@@ -2799,9 +2824,7 @@ export default function App() {
                       <button onClick={() => setTab('missions')} className={cn(chip, 'text-secondary bg-surface-container-high hover:bg-surface-bright font-bold')}>Ver árbol →</button>
                     </div>
                     {misionesTop.length === 0
-                      ? fsMisiones.length === 0
-                        ? <p className="text-xs text-on-surface-variant text-center py-4">Sin misiones activas.</p>
-                        : <MisionCard title={missions.title} progress={missions.progress} epica />
+                      ? <p className="text-xs text-on-surface-variant text-center py-4">{fsMisiones.length === 0 ? 'Sin misiones activas.' : '¡Todas tus misiones están completas!'}</p>
                       : <div className="flex flex-col gap-3">
                           {misionesTop.map((m, i) => (
                             <MisionCard key={m.id} title={m.title} progress={m.progress} descripcion={m.descripcion} epica={i === 0} />
@@ -3743,7 +3766,7 @@ export default function App() {
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <h3 className="text-2xl font-black tracking-tight uppercase flex items-center gap-3"><Target className="w-7 h-7 text-blue-600" /> MISSION TREE</h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500">{fsMisiones.filter(m => m.completada).length}/{fsMisiones.length} completadas</span>
+                  <span className="text-xs text-slate-500">{misionesOk.size}/{fsMisiones.length} completadas</span>
                   <button onClick={() => openAddMision('')}
                     className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:opacity-90 transition-all shadow-md shadow-blue-500/20">
                     <Plus className="w-4 h-4" /> Nueva misión
@@ -3770,7 +3793,7 @@ export default function App() {
               {fsMisiones.some(m => m.prioridad) && (
                 <div className="flex gap-2 flex-wrap">
                   {(['urgente', 'alta', 'media', 'baja'] as const).map(p => {
-                    const count = fsMisiones.filter(m => m.prioridad === p && !m.completada).length;
+                    const count = fsMisiones.filter(m => m.prioridad === p && !misionesOk.has(m.id)).length;
                     if (!count) return null;
                     const meta = PRIORIDAD_META[p];
                     return (
@@ -3779,10 +3802,10 @@ export default function App() {
                       </span>
                     );
                   })}
-                  {fsMisiones.some(m => (m.costoMonto ?? 0) > 0 && !m.completada) && (
+                  {fsMisiones.some(m => (m.costoMonto ?? 0) > 0 && !misionesOk.has(m.id)) && (
                     <span className="flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700">
                       <Wallet className="w-3 h-3" />
-                      {fsMisiones.filter(m => (m.costoMonto ?? 0) > 0 && !m.completada).length} con costo
+                      {fsMisiones.filter(m => (m.costoMonto ?? 0) > 0 && !misionesOk.has(m.id)).length} con costo
                     </span>
                   )}
                 </div>
@@ -4354,7 +4377,8 @@ export default function App() {
                         onChange={e => setMisionForm(p => ({ ...p, parentId: e.target.value }))}
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-blue-500 transition-colors">
                         <option value="">— Raíz (árbol nuevo)</option>
-                        {fsMisiones.filter(m => m.id !== editingMisionId).map(m => (
+                        {/* Sin ella ni sus descendientes: elegir una hija como padre arma un ciclo y el árbol la esconde. */}
+                        {padresPosibles.map(m => (
                           <option key={m.id} value={m.id}>{m.titulo}</option>
                         ))}
                       </select>
@@ -4379,7 +4403,8 @@ export default function App() {
                       Prerequisitos (misiones a completar antes)
                     </label>
                     <div className="space-y-1 max-h-32 overflow-y-auto">
-                      {fsMisiones.filter(m => m.id !== editingMisionId).map(m => (
+                      {/* Sin las que la dejarían bloqueada para siempre (ancestros o misiones que ya dependen de ella). */}
+                      {prerequisitosPosibles.map(m => (
                         <label key={m.id} className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
                           <input
                             type="checkbox"
@@ -4393,7 +4418,7 @@ export default function App() {
                             className="rounded"
                           />
                           <span className="text-xs font-medium truncate">{m.titulo}</span>
-                          {m.completada && <span className="text-[9px] text-emerald-500 font-bold ml-auto shrink-0">✓</span>}
+                          {misionesOk.has(m.id) && <span className="text-[9px] text-emerald-500 font-bold ml-auto shrink-0">✓</span>}
                         </label>
                       ))}
                       {fsMisiones.length === 0 && <p className="text-xs text-slate-400 px-3">Sin misiones disponibles</p>}

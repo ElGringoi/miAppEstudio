@@ -3,7 +3,8 @@ import type { FSHabito, FSMision, FSRoca, FSStatsDoc } from '../types';
 import {
   assignClass, buildTree, calcMainLevel, calcStreak, calcToggleHabito, calcXpBySource, calcXpPerDay,
   diasHasta, habitRecurrenceLabel, isDateInCurrentWeek, isHabitActiveToday, isHabitDoneToday, isImageUrl,
-  mesAnterior, planBorrarMision, proximaOcurrencia, rankFromLevel, saldoPendientes, statsFromDoc,
+  mesAnterior, planBorrarMision, proximaOcurrencia,
+  ancestrosDe, descendientesDe, filtrarMisiones, misionesCompletas, padresEfectivos, prerequisitosProhibidos, rankFromLevel, saldoPendientes, statsFromDoc,
   streakMultiplier, xpLevel, youtubeEmbedUrl,
 } from './helpers';
 import { sumarDias } from './fecha';
@@ -311,5 +312,94 @@ describe('buildTree', () => {
     const arbol = buildTree([m({ id: 'a' }), m({ id: 'b', orden: 1, prerequisitos: ['a'] })]);
     const b = arbol.children?.find(c => c.id === 'b');
     expect(b?.bloqueada).toBe(true);
+  });
+
+  it('AC-MIS-2: 2 de 4 hijas completas da 50 %', () => {
+    const arbol = buildTree([
+      m({ id: 'a' }),
+      m({ id: 'b', parentId: 'a', completada: true }), m({ id: 'c', parentId: 'a', completada: true }),
+      m({ id: 'd', parentId: 'a' }), m({ id: 'e', parentId: 'a' }),
+    ]);
+    expect(arbol.progress).toBe(50);
+  });
+
+  it('el progreso parcial de una nieta se nota en la épica', () => {
+    const arbol = buildTree([
+      m({ id: 'a' }),
+      m({ id: 'b', parentId: 'a' }),
+      m({ id: 'c', parentId: 'b', completada: true }), m({ id: 'd', parentId: 'b' }),
+    ]);
+    expect(arbol.progress).toBe(50);
+  });
+
+  it('con varias raíces, todas siguen siendo épicas', () => {
+    const arbol = buildTree([m({ id: 'a' }), m({ id: 'b', orden: 1 })]);
+    expect(arbol.id).toBe('root');
+    expect(arbol.children?.map(c => c.type)).toEqual(['epic', 'epic']);
+  });
+
+  it('una misión con padre borrado o en un ciclo no desaparece', () => {
+    const arbol = buildTree([
+      m({ id: 'a' }),
+      m({ id: 'huerfana', parentId: 'no-existe', orden: 1 }),
+      m({ id: 'x', parentId: 'y', orden: 2 }), m({ id: 'y', parentId: 'x', orden: 3 }),
+    ]);
+    expect(arbol.children?.map(c => c.id)).toEqual(['a', 'huerfana', 'x', 'y']);
+  });
+
+  it('el prerequisito puede ser una misión con hijas: cuenta cuando terminan todas', () => {
+    const misiones = [
+      m({ id: 'a' }), m({ id: 'a1', parentId: 'a', completada: true }),
+      m({ id: 'b', orden: 1, prerequisitos: ['a'] }),
+    ];
+    expect(buildTree(misiones).children?.find(c => c.id === 'b')?.bloqueada).toBe(false);
+  });
+});
+
+describe('misiones: helpers del árbol', () => {
+  const m = (over: Partial<FSMision>): FSMision => ({ id: 'x', titulo: 'x', completada: false, parentId: null, orden: 0, ...over });
+
+  it('misionesCompletas: un padre cuenta solo si terminan todas sus hijas', () => {
+    const misiones = [
+      m({ id: 'a', completada: true }), m({ id: 'a1', parentId: 'a' }),
+      m({ id: 'b' }), m({ id: 'b1', parentId: 'b', completada: true }),
+      m({ id: 'c', completada: true }),
+    ];
+    expect([...misionesCompletas(misiones)].sort()).toEqual(['b', 'b1', 'c']);
+  });
+
+  it('filtrarMisiones incluye todos los ancestros de una coincidencia profunda', () => {
+    const misiones = [
+      m({ id: 'a', titulo: 'Carrera' }), m({ id: 'b', titulo: 'Año 1', parentId: 'a' }),
+      m({ id: 'c', titulo: 'Análisis', parentId: 'b' }), m({ id: 'd', titulo: 'Otra' }),
+    ];
+    expect(filtrarMisiones(misiones, 'análisis').map(x => x.id)).toEqual(['a', 'b', 'c']);
+    expect(filtrarMisiones(misiones, '  ')).toHaveLength(4);
+  });
+
+  it('descendientesDe y ancestrosDe recorren todos los niveles', () => {
+    const misiones = [m({ id: 'a' }), m({ id: 'b', parentId: 'a' }), m({ id: 'c', parentId: 'b' })];
+    expect([...descendientesDe(misiones, 'a')].sort()).toEqual(['b', 'c']);
+    expect([...ancestrosDe(misiones, 'c')].sort()).toEqual(['a', 'b']);
+  });
+
+  it('padresEfectivos corta ciclos y padres inexistentes', () => {
+    const padres = padresEfectivos([
+      m({ id: 'x', parentId: 'y' }), m({ id: 'y', parentId: 'x' }),
+      m({ id: 'z', parentId: 'x' }), m({ id: 'h', parentId: 'nada' }),
+    ]);
+    expect(padres.get('x')).toBeNull();
+    expect(padres.get('y')).toBeNull();
+    expect(padres.get('z')).toBe('x');
+    expect(padres.get('h')).toBeNull();
+  });
+
+  it('prerequisitosProhibidos: ella, sus ancestros y las que ya dependen de ella', () => {
+    const misiones = [
+      m({ id: 'a' }), m({ id: 'b', parentId: 'a' }),
+      m({ id: 'c', prerequisitos: ['b'] }), m({ id: 'd', prerequisitos: ['c'] }),
+      m({ id: 'e' }),
+    ];
+    expect([...prerequisitosProhibidos(misiones, 'b')].sort()).toEqual(['a', 'b', 'c', 'd']);
   });
 });
