@@ -74,6 +74,8 @@ import { SeguimientoDiario } from './components/SeguimientoDiario';
 import type { FSSeguimientoDia } from './types';
 import { BotonDictado } from './components/BotonDictado';
 import { unirDictado } from './utils/dictado';
+import { FotoPerfilEditor } from './components/FotoPerfilEditor';
+import { fotoAMostrar, fotoValida } from './utils/fotoPerfil';
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
@@ -217,6 +219,7 @@ export default function App() {
   const [fsGrupos,          setFsGrupos]          = useState<FSGrupo[]>([]);
   const [fsInbox,           setFsInbox]           = useState<FSInboxItem[]>([]);
   const [fsRelaciones,      setFsRelaciones]      = useState<FSRelacion[]>(RELACION_META);
+  const [fsFotoPerfil,      setFsFotoPerfil]      = useState<string | null>(null);
   const [fsRocas,           setFsRocas]           = useState<FSRoca[]>([]);
   const [fsSeguimiento,     setFsSeguimiento]     = useState<FSSeguimientoDia[]>([]);
 
@@ -383,7 +386,11 @@ export default function App() {
     const u18 = onSnapshot(collection(db, 'usuarios', uid, 'inbox'),        s => { setFsInbox(s.docs.map(d => ({ id: d.id, ...d.data() } as FSInboxItem))); listo('inbox'); }, fallo('inbox'));
     const u19 = onSnapshot(collection(db, 'usuarios', uid, 'rocas'),        s => { setFsRocas(s.docs.map(d => ({ id: d.id, ...d.data() } as FSRoca))); listo('rocas'); }, fallo('rocas'));
     const u20 = onSnapshot(collection(db, 'usuarios', uid, 'seguimiento'), s => { setFsSeguimiento(s.docs.map(d => ({ id: d.id, ...d.data() } as FSSeguimientoDia))); listo('seguimiento'); }, fallo('seguimiento'));
-    return () => { unsubStats(); uRel(); u2(); u3(); u4(); u5(); u6(); u7(); u8(); u9(); u10(); u11(); u12(); u13(); u14(); u15(); u16(); u17(); u18(); u19(); u20(); };
+    // Foto de perfil propia (ADR-0009). No cuenta para la carga: si falla, se usa la de Google.
+    const uPerfil = onSnapshot(doc(db, 'usuarios', uid, 'perfil', 'main'),
+      snap => { const f: unknown = snap.data()?.foto; setFsFotoPerfil(fotoValida(f) ? f : null); },
+      e => console.error(`[firestore] perfil: ${e.code}`, e.message));
+    return () => { unsubStats(); uRel(); uPerfil(); u2(); u3(); u4(); u5(); u6(); u7(); u8(); u9(); u10(); u11(); u12(); u13(); u14(); u15(); u16(); u17(); u18(); u19(); u20(); };
   }, [user?.uid, reintentoCarga]);
 
   // ── Gym Rest Timer ─────────────────────────────────────────────────────────
@@ -631,6 +638,7 @@ export default function App() {
   const totalXp                                   = fsStats ? FS_KEYS.reduce((s, k) => s + (fsStats[k]?.xp ?? 0), 0) : 0;
   const { level: heroLevel, xpInLevel, xpForNext: heroXpForNext } = xpLevel(totalXp);
   const initials   = (user?.displayName ?? 'H').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+  const fotoPerfil = fotoAMostrar(fsFotoPerfil, user?.photoURL);
   const primerNombre = user?.displayName?.split(' ')[0] ?? 'Hero';
   const pageSub    = useMemo(() => getPageSub(primerNombre), [primerNombre]);
 
@@ -1729,6 +1737,14 @@ export default function App() {
   // Renombra un tag (o lo borra, con `nuevo` = null) en todas las notas,
   // personas y grupos que lo tienen. Renombrar a un tag que ya existe los
   // fusiona sin dejar duplicados. Solo escribe los documentos afectados.
+  // null quita la foto propia y vuelve a la de Google.
+  async function guardarFotoPerfil(foto: string | null) {
+    if (!user?.uid) return;
+    await setDoc(doc(db, 'usuarios', user.uid, 'perfil', 'main'),
+      foto ? { foto, actualizada: new Date().toISOString() } : { foto: deleteField() },
+      { merge: true });
+  }
+
   async function guardarRelaciones(lista: FSRelacion[]) {
     if (!user?.uid) return;
     await setDoc(doc(db, 'usuarios', user.uid, 'cerebro_prefs', 'main'), { relaciones: lista }, { merge: true });
@@ -2430,8 +2446,8 @@ export default function App() {
             </div>
           )}
           <div className={cn('flex items-center', sidebarOpen ? 'gap-3' : 'flex-col gap-2')}>
-            {user.photoURL
-              ? <img src={user.photoURL} alt="" className="h-9 w-9 shrink-0 rounded-full ring-2 ring-primary/60" />
+            {fotoPerfil
+              ? <img src={fotoPerfil} alt="" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-primary/60" />
               : <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">{initials}</div>
             }
             {sidebarOpen && (
@@ -2604,13 +2620,14 @@ export default function App() {
                 <div className="absolute -right-8 -top-8 w-32 h-32 bg-secondary/15 rounded-full blur-2xl pointer-events-none" />
                 <div className="absolute -left-6 -bottom-6 w-28 h-28 bg-primary-container/15 rounded-full blur-2xl pointer-events-none" />
                 <div className="relative z-10 flex items-center gap-4">
-                  <div className="relative shrink-0">
-                    {user.photoURL
-                      ? <img src={user.photoURL} className="w-16 h-16 rounded-full object-cover ring-2 ring-secondary/60 shadow-[0_0_20px_rgba(78,222,163,0.35)]" />
+                  <button type="button" onClick={() => setTab('settings')} aria-label="Cambiar foto de perfil" title="Cambiar foto de perfil"
+                    className="relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                    {fotoPerfil
+                      ? <img src={fotoPerfil} alt="" referrerPolicy="no-referrer" className="w-16 h-16 rounded-full object-cover ring-2 ring-secondary/60 shadow-[0_0_20px_rgba(78,222,163,0.35)]" />
                       : <div className="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface font-extrabold text-xl shadow-[0_0_20px_rgba(78,222,163,0.35)]">{initials}</div>
                     }
                     <span className="absolute -bottom-1 -right-1 bg-secondary text-on-secondary font-label text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md">Nv.{heroLevel}</span>
-                  </div>
+                  </button>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-xl font-bold text-on-surface truncate">¡Buenas, {firstName}! ⚡</span>
                     <p className="font-label text-xs text-secondary truncate">
@@ -4244,6 +4261,7 @@ export default function App() {
               </div>
 
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 md:p-8 border border-slate-200 dark:border-slate-800 space-y-6 max-w-lg">
+                <FotoPerfilEditor foto={fotoPerfil} tieneFotoPropia={!!fsFotoPerfil} iniciales={initials} onGuardar={guardarFotoPerfil} />
                 <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Hero Name</label>
                   <input type="text" defaultValue={user.displayName ?? ''} disabled className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none opacity-60 cursor-not-allowed" />
