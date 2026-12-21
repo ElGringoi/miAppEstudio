@@ -26,6 +26,19 @@ flowchart LR
 
 Límites: 10 mensajes de historial, 4000 caracteres por mensaje (`api/cerebro-chat.ts:31-32`); notas recortadas a 500 caracteres y notas de personas/grupos a 300 en el prompt.
 
+## Dictado por voz
+
+En los campos de texto (Cierre del día, Hoy, Inbox, Bitácora, chat, notas, personas, grupos y el detalle de tareas, eventos, misiones y materiales) hay un botón de micrófono: un toque graba, otro detiene y el texto se agrega al final del campo. Escape descarta la grabación.
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| UI | `front/src/components/BotonDictado.tsx` | Micrófono, tiempo de grabación, "Transcribiendo…" y avisos de error. No se muestra si el navegador no puede grabar |
+| Hook | `front/src/hooks/useDictado.ts` | `getUserMedia` + `MediaRecorder` (webm/opus en Chrome y Android, mp4 en Safari y iPhone), máximo 3 minutos |
+| Cliente | `front/src/lib/transcribir-api.ts` | `POST /api/transcribir` con el audio en base64 y el token de Firebase |
+| Servidor | `api/transcribir.ts` + `server/transcribir/audio.ts` | Valida token y `ALLOWED_UIDS`, 10 audios por minuto, máximo 3 MB; llama a Whisper en Groq (`whisper-large-v3-turbo`, `language: es`) y saca las frases fantasma que inventa Whisper con el silencio |
+
+Usa la misma `GROQ_API_KEY` que el chat: no hay que configurar nada nuevo. El audio no se guarda en ningún lado.
+
 ## Setup
 
 1. Crear una key en [console.groq.com](https://console.groq.com) → API Keys.

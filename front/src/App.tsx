@@ -72,6 +72,8 @@ import { RocasWidget } from './components/RocasWidget';
 import { GrillaHabitos } from './components/GrillaHabitos';
 import { SeguimientoDiario } from './components/SeguimientoDiario';
 import type { FSSeguimientoDia } from './types';
+import { BotonDictado } from './components/BotonDictado';
+import { unirDictado } from './utils/dictado';
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
@@ -4364,11 +4366,14 @@ export default function App() {
                   </div>
                   <div>
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Descripción</label>
-                    <textarea value={misionForm.descripcion}
-                      onChange={e => setMisionForm(p => ({ ...p, descripcion: e.target.value }))}
-                      placeholder="Descripción o notas..."
-                      rows={2}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 transition-colors resize-none" />
+                    <div className="relative">
+                      <textarea value={misionForm.descripcion}
+                        onChange={e => setMisionForm(p => ({ ...p, descripcion: e.target.value }))}
+                        placeholder="Descripción o notas..."
+                        rows={2}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 pt-3 pb-12 text-sm focus:outline-none focus:border-blue-500 transition-colors resize-none" />
+                      <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setMisionForm(p => ({ ...p, descripcion: unirDictado(p.descripcion, t) }))} />
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -4579,10 +4584,13 @@ export default function App() {
                   )}
                   <div>
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Detalle (opcional)</label>
-                    <textarea value={taskForm.detalle} rows={3}
-                      onChange={e => setTaskForm(p => ({ ...p, detalle: e.target.value }))}
-                      placeholder="¿Qué es esta tarea? Contexto, pasos, notas…"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                    <div className="relative">
+                      <textarea value={taskForm.detalle} rows={3}
+                        onChange={e => setTaskForm(p => ({ ...p, detalle: e.target.value }))}
+                        placeholder="¿Qué es esta tarea? Contexto, pasos, notas…"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 pt-3 pb-12 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                      <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setTaskForm(p => ({ ...p, detalle: unirDictado(p.detalle, t) }))} />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Origen (opcional)</label>
@@ -4767,9 +4775,12 @@ export default function App() {
                   {materialForm.tipo === 'nota' && (
                     <div>
                       <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Contenido</label>
-                      <textarea value={materialForm.contenido} onChange={e => setMaterialForm(p => ({ ...p, contenido: e.target.value }))}
-                        placeholder="Escribí tus notas aquí..." rows={5}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                      <div className="relative">
+                        <textarea value={materialForm.contenido} onChange={e => setMaterialForm(p => ({ ...p, contenido: e.target.value }))}
+                          placeholder="Escribí tus notas aquí..." rows={5}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 pt-3 pb-12 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                        <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setMaterialForm(p => ({ ...p, contenido: unirDictado(p.contenido, t) }))} />
+                      </div>
                     </div>
                   )}
                   {(materialForm.tipo === 'video' || materialForm.tipo === 'enlace') && (
@@ -4873,10 +4884,13 @@ export default function App() {
                   </div>
                   <div>
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Detalle (opcional)</label>
-                    <textarea value={eventoForm.detalle} rows={3}
-                      onChange={e => setEventoForm(p => ({ ...p, detalle: e.target.value }))}
-                      placeholder="¿De qué se trata este evento?"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                    <div className="relative">
+                      <textarea value={eventoForm.detalle} rows={3}
+                        onChange={e => setEventoForm(p => ({ ...p, detalle: e.target.value }))}
+                        placeholder="¿De qué se trata este evento?"
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 pt-3 pb-12 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" />
+                      <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setEventoForm(p => ({ ...p, detalle: unirDictado(p.detalle, t) }))} />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Origen (opcional)</label>

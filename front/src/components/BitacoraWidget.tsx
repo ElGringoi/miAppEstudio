@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Send } from 'lucide-react';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 interface BitacoraWidgetProps {
   onGuardar: (texto: string) => Promise<void>;
@@ -39,6 +41,7 @@ export function BitacoraWidget({ onGuardar }: BitacoraWidgetProps) {
           disabled={guardando}
           className="flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
         />
+        <BotonDictado onTexto={t => setTexto(x => unirDictado(x, t))} />
         <button
           onClick={guardar}
           disabled={!texto.trim() || guardando}

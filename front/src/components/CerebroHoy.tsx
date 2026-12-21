@@ -4,6 +4,8 @@ import type { FSGrupo, FSInboxItem, FSPersona, FSRelacion } from '../types';
 import { hoyLocal } from '../utils/fecha';
 import { fmtMonto, saldoPendientes } from '../utils/helpers';
 import { armarHoy, type PendienteHoy } from '../utils/hoy';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 /**
  * Pestaña Hoy del Segundo Cerebro: lo que conviene mirar hoy, armado con lo que
@@ -140,6 +142,7 @@ function Captura({ onCapturar }: { onCapturar: (texto: string) => Promise<void> 
           autoComplete="off"
           className="min-h-11 flex-1 rounded-xl bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
+        <BotonDictado onTexto={t => { setTexto(x => unirDictado(x, t)); setListo(false); }} />
         <button
           type="submit"
           disabled={!texto.trim() || enviando}

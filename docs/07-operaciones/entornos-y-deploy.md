@@ -27,7 +27,7 @@ La app se puede agregar a la pantalla de inicio del celular y abre como una app 
 |---|---|---|---|
 | `VITE_FIREBASE_API_KEY` | `lib/firebase.ts` y `api/cerebro-chat.ts:36` | Sí (normal: la config web de Firebase es pública) | `.env.local` y Vercel |
 | `VITE_FIREBASE_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID` | `lib/firebase.ts` | Sí (normal) | `.env.local` y Vercel |
-| `GROQ_API_KEY` | `api/cerebro-chat.ts:120` | **No** (solo servidor) | Solo Vercel |
+| `GROQ_API_KEY` | `api/cerebro-chat.ts` y `api/transcribir.ts` | **No** (solo servidor) | Solo Vercel |
 | `GROQ_MODEL` | `api/cerebro-chat.ts:138` (default `llama-3.3-70b-versatile`) | No | Vercel, opcional |
 | ~~`VITE_CLAUDE_API_KEY`~~ | **nadie** (resto de la Cloud Function borrada en `6f4fa97`) | **Sí, si alguien la carga** | ⚠️ sacar de `.env.local.example` |
 | ~~`VITE_CLOUD_FUNCTION_URL`~~ | nadie (`lib/cerebro-api.ts` usa `/api/cerebro-chat` fijo) | Sí | sacar |

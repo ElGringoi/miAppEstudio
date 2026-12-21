@@ -6,6 +6,8 @@ import { Plus, Trash2, Pencil, Link2, Users } from 'lucide-react';
 import { renderMarkdown } from '../utils/markdown';
 import { CerebroLayout, CerebroSearch, PanelActions, CerebroVacio, NuevoButton, FilaAcciones } from './CerebroLayout';
 import { PendientesEditor, PendientesList, FechasClaveEditor, FechasClaveList } from './CerebroPendientes';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 type FormState = {
   nombre: string; icono: string; descripcion: string; notas: string; tags: string;
@@ -391,13 +393,16 @@ export function CerebroGrupos({ header, grupos, personas, entradas, onSave, onDe
             </Campo>
 
             <Campo label={<>Notas <span className="normal-case font-normal text-slate-400">(Markdown)</span></>}>
-              <textarea
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
-                style={{ minHeight: '140px' }}
-                placeholder="Historia del grupo, acuerdos, lo que sea..."
-                value={form.notas}
-                onChange={e => setForm(f => ({ ...f, notas: e.target.value }))}
-              />
+              <div className="relative">
+                <textarea
+                  className="w-full px-3 pt-2.5 pb-12 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
+                  style={{ minHeight: '140px' }}
+                  placeholder="Historia del grupo, acuerdos, lo que sea..."
+                  value={form.notas}
+                  onChange={e => setForm(f => ({ ...f, notas: e.target.value }))}
+                />
+                <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setForm(f => ({ ...f, notas: unirDictado(f.notas, t) }))} />
+              </div>
             </Campo>
 
             {entradas.length > 0 && (
