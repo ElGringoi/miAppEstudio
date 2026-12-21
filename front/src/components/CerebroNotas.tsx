@@ -8,6 +8,8 @@ import { renderMarkdown } from '../utils/markdown';
 import { shortDate } from '../utils/helpers';
 import { CerebroLayout, CerebroSearch, PanelActions, CerebroVacio, NuevoButton, FilaAcciones } from './CerebroLayout';
 import { hoyLocal } from '../utils/fecha';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 const areaMeta  = (area?: EntradaArea) => AREA_META.find(a => a.id === area);
 const areaColor = (area?: EntradaArea) => areaMeta(area)?.color ?? 'bg-slate-400';
@@ -421,13 +423,16 @@ export function CerebroNotas({ header, entradas, personas, grupos, onSave, onDel
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                 Contenido <span className="normal-case font-normal text-slate-400">(Markdown: **bold**, _em_, `code`, # Heading, - lista)</span>
               </label>
-              <textarea
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
-                style={{ minHeight: '220px' }}
-                placeholder="Escribí tu nota en Markdown..."
-                value={form.contenido}
-                onChange={e => setForm(f => ({ ...f, contenido: e.target.value }))}
-              />
+              <div className="relative">
+                <textarea
+                  className="w-full px-3 pt-2.5 pb-12 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
+                  style={{ minHeight: '220px' }}
+                  placeholder="Escribí tu nota en Markdown..."
+                  value={form.contenido}
+                  onChange={e => setForm(f => ({ ...f, contenido: e.target.value }))}
+                />
+                <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setForm(f => ({ ...f, contenido: unirDictado(f.contenido, t) }))} />
+              </div>
             </div>
 
             {entradas.filter(e => e.id !== selectedId).length > 0 && (

@@ -9,6 +9,8 @@ import { Send, Loader, Trash2 } from 'lucide-react';
 import type { FSEntradaDiario, FSPersona, FSGrupo } from '../types';
 import { useCerebroChat } from '../hooks/useCerebroChat';
 import { cn } from '../lib/utils';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 interface CerebroChatProps {
   header?: ReactNode;
@@ -115,6 +117,7 @@ export function CerebroChat({ header, entradas, personas, grupos }: CerebroChatP
             className="flex-1 pl-4 pr-12 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500 transition-all disabled:opacity-60"
             disabled={loading}
           />
+          <BotonDictado onTexto={t => setInputValue(x => unirDictado(x, t))} />
           <button
             onClick={handleSend}
             disabled={loading || !inputValue.trim()}

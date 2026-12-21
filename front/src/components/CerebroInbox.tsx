@@ -5,6 +5,8 @@ import { cn } from '../lib/utils';
 import { Send, Trash2, ExternalLink, Inbox, CheckCircle2 } from 'lucide-react';
 import { CerebroLayout, PanelActions, CerebroVacio } from './CerebroLayout';
 import { hoyLocal } from '../utils/fecha';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 const ORIGEN: Record<InboxOrigen, { icon: string; label: string }> = {
   manual: { icon: '✍️', label: 'Captura' },
@@ -125,6 +127,7 @@ export function CerebroInbox({ header, inbox, personas, grupos, onCapturar, onPr
             onChange={e => setCaptura(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') capturar(); }}
           />
+          <BotonDictado onTexto={t => setCaptura(c => unirDictado(c, t))} />
           <button onClick={capturar} disabled={!captura.trim()} title="Guardar en el inbox"
             className="px-3 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white transition-colors">
             <Send className="w-4 h-4" />
@@ -230,12 +233,15 @@ export function CerebroInbox({ header, inbox, personas, grupos, onCapturar, onPr
               value={titulo}
               onChange={e => setTitulo(e.target.value)}
             />
-            <textarea
-              className="w-full px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-              style={{ minHeight: '140px' }}
-              value={texto}
-              onChange={e => setTexto(e.target.value)}
-            />
+            <div className="relative">
+              <textarea
+                className="w-full px-3 pt-2.5 pb-12 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                style={{ minHeight: '140px' }}
+                value={texto}
+                onChange={e => setTexto(e.target.value)}
+              />
+              <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setTexto(x => unirDictado(x, t))} />
+            </div>
 
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">¿Qué es?</p>

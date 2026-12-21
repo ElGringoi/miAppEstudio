@@ -11,6 +11,8 @@ import { PendientesEditor, PendientesList, FechasClaveEditor, FechasClaveList } 
 import { hoyLocal } from '../utils/fecha';
 import { FichaPersona } from './FichaPersona';
 import { RADAR_EJES, limitar } from '../utils/fichaPersona';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 // Usa proximaOcurrencia (fecha de Argentina): el cumpleaños de hoy da 0 días, no 365.
 function getCumpleanoProximo(fechasClave?: FSFechaClave[]) {
@@ -552,13 +554,16 @@ export function CerebroPersonas({ header, personas, grupos, entradas, onSave, on
             </Campo>
 
             <Campo label={<>Notas <span className="normal-case font-normal text-slate-400">(Markdown)</span></>}>
-              <textarea
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
-                style={{ minHeight: '140px' }}
-                placeholder="De qué hablamos, qué le gusta, lo que no quiero olvidar..."
-                value={form.notas}
-                onChange={e => setForm(f => ({ ...f, notas: e.target.value }))}
-              />
+              <div className="relative">
+                <textarea
+                  className="w-full px-3 pt-2.5 pb-12 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-mono resize-none placeholder:text-slate-400"
+                  style={{ minHeight: '140px' }}
+                  placeholder="De qué hablamos, qué le gusta, lo que no quiero olvidar..."
+                  value={form.notas}
+                  onChange={e => setForm(f => ({ ...f, notas: e.target.value }))}
+                />
+                <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setForm(f => ({ ...f, notas: unirDictado(f.notas, t) }))} />
+              </div>
             </Campo>
 
             {grupos.length > 0 && (

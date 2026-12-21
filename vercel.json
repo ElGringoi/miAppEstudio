@@ -1,5 +1,10 @@
 {
   "functions": {
-    "api/edicion.ts": { "maxDuration": 30 }
+    "api/edicion.ts": {
+      "maxDuration": 30
+    },
+    "api/transcribir.ts": {
+      "maxDuration": 30
+    }
   }
 }

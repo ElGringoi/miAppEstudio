@@ -32,6 +32,7 @@
 | Tercero | Qué recibe | Cuándo | Código |
 |---|---|---|---|
 | **Groq** | Pregunta + historial (≤ 10 mensajes) + top 3 notas (500 caracteres c/u), personas (nombre, notas 300 caracteres, tags, último contacto) y grupos | Cada pregunta al chat | `api/cerebro-chat.ts:52-79` |
+| **Groq** | El audio de cada dictado por voz (máx. 3 min); no se guarda | Cada vez que se dicta | `api/transcribir.ts` |
 | Google Calendar | El access token, para leer eventos | Al conectar | `App.tsx:280-299` |
 | Medios RSS / ESPN / Jolpica | Nada personal (los pide el servidor) | Cada edición | `server/diario/` |
 | Vercel | Logs de las funciones (pueden incluir errores con texto) | Cada pedido a `/api/*` | `console.error` en `api/` |

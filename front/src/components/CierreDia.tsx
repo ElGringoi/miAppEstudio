@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Modal, ModalHeader } from './Modal';
+import { BotonDictado } from './BotonDictado';
+import { unirDictado } from '../utils/dictado';
 
 interface CierreDiaProps {
   open: boolean;
@@ -75,13 +77,16 @@ export function CierreDia({
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
             ¿Cómo salió el día?
           </label>
-          <textarea
-            className="w-full px-3 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            placeholder="Nota breve de cómo te sentiste, qué aprendiste, qué no salió..."
-            style={{ minHeight: '120px' }}
-            value={reflexion}
-            onChange={e => setReflexion(e.target.value)}
-          />
+          <div className="relative">
+            <textarea
+              className="w-full px-3 pt-2.5 pb-12 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              placeholder="Nota breve de cómo te sentiste, qué aprendiste, qué no salió..."
+              style={{ minHeight: '120px' }}
+              value={reflexion}
+              onChange={e => setReflexion(e.target.value)}
+            />
+            <BotonDictado conTexto className="absolute bottom-2 right-2" onTexto={t => setReflexion(r => unirDictado(r, t))} />
+          </div>
           <p className="text-xs text-slate-400 mt-1">
             Se guardará en tu diario (opcional)
           </p>

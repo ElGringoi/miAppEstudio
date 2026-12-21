@@ -109,7 +109,7 @@ front/src/
 3. **Handlers async** — todas las escrituras a Firestore
 4. **Render condicional por tab** — `{tab === 'dashboard' && (...)}`
 
-Los componentes en `components/` son presentacionales puros; los componentes en `utils/` son helpers de lógica pura. El único custom hook es `hooks/useCerebroChat.ts` (chat del Segundo Cerebro).
+Los componentes en `components/` son presentacionales puros; los componentes en `utils/` son helpers de lógica pura. Custom hooks: `hooks/useCerebroChat.ts` (chat del Segundo Cerebro) y `hooks/useDictado.ts` (dictado por voz).
 
 Este patrón es el **estado actual**, no el objetivo: el plan para partir `App.tsx` en `features/`, `domain/`, `data/` y `ui/` está en [ADR-0005](docs/08-decisiones/ADR-0005-partir-app-tsx.md) y [`docs/04-arquitectura/carpetas-objetivo.md`](docs/04-arquitectura/carpetas-objetivo.md).
 
@@ -195,7 +195,7 @@ Basado en el diseño de Stitch "RPG Productivity & Study System". **Solo modo os
 - Tests de componentes y E2E (sí hay tests unitarios con Vitest)
 - CI/CD
 - `firestore.rules` en el repo (las reglas viven solo en la consola de Firebase; ver [ADR-0006](docs/08-decisiones/ADR-0006-firestore-rules.md))
-- Backend propio (solo tres funciones serverless en Vercel: `api/edicion.ts`, ver abajo, `api/cerebro-chat.ts`, chat con Groq, ver [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md), y `api/widget.ts`, ver "Widgets del celular")
+- Backend propio (solo tres funciones serverless en Vercel: `api/edicion.ts`, ver abajo, `api/cerebro-chat.ts`, chat con Groq, ver [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md), `api/widget.ts`, ver "Widgets del celular", y `api/transcribir.ts`, dictado por voz)
 - i18n
 
 Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegador) en `.env.local`, y `GROQ_API_KEY` / `GROQ_MODEL` / `ALLOWED_UIDS` **solo en Vercel**. Ejemplo en `.env.local.example`. Nunca un secreto con prefijo `VITE_`.
@@ -224,6 +224,7 @@ Variables de entorno: sí existen. `VITE_FIREBASE_*` (config web, va al navegado
 - Keys de servicios pagos o privados **nunca** con prefijo `VITE_`: Vite las mete en el bundle del navegador.
 - Ficha de persona (Personas): `components/FichaPersona.tsx` + `utils/fichaPersona.ts`; el agente escribe `perfil` según [`docs/PERFIL_PERSONA_AGENTE.md`](docs/PERFIL_PERSONA_AGENTE.md).
 - Cliente: `front/src/lib/cerebro-api.ts` + `front/src/hooks/useCerebroChat.ts`. Si la IA falla, responde con la búsqueda local de `front/src/utils/cerebro-busqueda.ts`.
+- **Dictado por voz:** `components/BotonDictado.tsx` (micrófono en los campos de texto: Cierre del día, Hoy, Inbox, Bitácora, chat, notas, personas, grupos y detalle de tareas/eventos/misiones/materiales) + `hooks/useDictado.ts` graban con `MediaRecorder` (máx. 3 min) y mandan el audio a `api/transcribir.ts`, que lo pasa a Whisper en Groq (`whisper-large-v3-turbo`, español) con la misma `GROQ_API_KEY` y el mismo control de sesión que el chat. El texto se agrega al final del campo (`unirDictado`). Lógica del servidor en `server/transcribir/audio.ts`; verificación del token compartida en `server/firebaseAuth.ts`.
 - En `npm run dev` esta ruta no existe (el chat cae a la búsqueda local); para probarla, `vercel dev`. Setup completo en [`docs/07-operaciones/segundo-cerebro.md`](docs/07-operaciones/segundo-cerebro.md).
 
 ---
